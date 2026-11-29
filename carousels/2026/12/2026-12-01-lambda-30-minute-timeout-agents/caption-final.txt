@@ -1,0 +1,23 @@
+Your agent's Lambda just got 30 minutes. Should you use them? ⏱️
+
+On 19 Nov 2026, AWS doubled the Lambda timeout for on-demand Event Functions from 15 to 30 minutes. First on the blog's list of workloads that need it: agentic AI requests that chain model calls and tool invocations and can run past 15 minutes. That's exactly the loop a lot of us are building.
+
+I almost just changed the number. Then I read the fine print:
+- the caller has its own timeout. If another AWS service invokes you synchronously, check that it supports the longer duration
+- set your client's read and socket timeouts LONGER than the function timeout
+- NAT gateways drop idle connections after 350 seconds, so send keep-alives
+- concurrency = requests per second x duration. 1 req/s at 30 minutes = 1,800 concurrent executions
+- SQS: the visibility timeout should be at least 6x the function timeout, so 3 hours or more
+- Amazon MQ and DocumentDB mappings stay at 14 minutes
+
+Then there's the question that matters: if a 25-minute run fails at minute 22, do you want to start over from zero? Without checkpoints, you do. With durable functions, you resume from the last checkpoint.
+
+My take: a bigger timeout isn't a design. It's a bigger blast radius. Raise it for idempotent jobs, and checkpoint the expensive ones.
+
+Save this for the next time someone says "just bump the timeout" 🔖 Would you run an agent loop on Lambda? Tell me below.
+
+Follow @shivanshu_builds for AI engineering on AWS, explained properly.
+
+Source: https://aws.amazon.com/blogs/compute/announcing-30-minute-timeout-for-on-demand-aws-lambda-event-functions/
+
+#aiagents #aws #awslambda #serverless #aiengineering
