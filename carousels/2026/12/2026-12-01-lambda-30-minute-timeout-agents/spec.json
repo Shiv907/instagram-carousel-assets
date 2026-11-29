@@ -1,0 +1,191 @@
+{
+ "title": "Lambda 30-minute timeout for agent workloads",
+ "handle": "@shivanshu_builds",
+ "theme": "paper-light",
+ "tag": "Lambda timeout",
+ "slug": "lambda-30-minute-timeout-agents",
+ "hashtags": [
+  "aiagents",
+  "aws",
+  "awslambda",
+  "serverless",
+  "aiengineering"
+ ],
+ "caption": "Your agent's Lambda just got 30 minutes. Should you use them? ⏱️\n\nAWS doubled the Lambda timeout for on-demand Event Functions from 15 to 30 minutes (19 Nov 2026). The blog names one target workload: agentic AI requests that chain model calls and tool invocations and can run past 15 minutes.\n\nBefore you change one number:\n- the caller has its own timeout. If another AWS service invokes you synchronously, check it supports the longer duration\n- set your client's read and socket timeouts LONGER than the function timeout\n- NAT gateways drop idle connections after 350 seconds, so send keep-alives\n- concurrency = requests per second x duration. 1 req/s at 30 minutes = 1,800 concurrent executions\n- SQS: visibility timeout at least 6x the function timeout, so 3 hours or more\n- Amazon MQ and DocumentDB mappings stay at 14 minutes\n\nAnd the real question: if a 25-minute run fails at minute 22, do you want to restart from zero? Without checkpoints you do. With durable functions you resume from the last checkpoint.\n\nMy take: a bigger timeout is not a design. It is a bigger blast radius. Raise it for idempotent jobs, checkpoint the expensive ones.\n\nSave this for the next time someone says \"just bump the timeout\" 🔖 Would you run an agent loop on Lambda? Tell me below.\n\nFollow @shivanshu_builds for AI engineering on AWS, explained properly.\n\nSource: https://aws.amazon.com/blogs/compute/announcing-30-minute-timeout-for-on-demand-aws-lambda-event-functions/\n\n#aiagents #aws #awslambda #serverless #aiengineering",
+ "slides": [
+  {
+   "layout": "hook",
+   "motif": "terminal",
+   "glyph": "timeout 1800",
+   "kicker": "Hands-on · AWS Lambda",
+   "headline": "Your agent's Lambda just got ==30 minutes==.",
+   "sub": "Should you use them? A checklist before you change one number.",
+   "chips": [
+    "AWS Lambda",
+    "agent workloads"
+   ]
+  },
+  {
+   "layout": "comparison",
+   "title": "What ==doubled==, and where",
+   "label_width": 300,
+   "columns": [
+    "On demand",
+    "Managed Instances"
+   ],
+   "highlight": 0,
+   "rows": [
+    {
+     "label": "Synchronous",
+     "values": [
+      "30 min (was 15)",
+      "30 min"
+     ]
+    },
+    {
+     "label": "Asynchronous",
+     "values": [
+      "30 min (was 15)",
+      "90 min"
+     ]
+    },
+    {
+     "label": "Event source mapping",
+     "values": [
+      "30 min (was 15)",
+      "90 min"
+     ]
+    }
+   ],
+   "foot": "Same runtime, handler, role and VPC. ==Standard pricing== applies."
+  },
+  {
+   "layout": "text",
+   "title": "Why ==agents== care",
+   "paragraphs": [
+    "AWS names the workload: agentic AI requests that chain model calls and tool invocations can take longer than 15 minutes to return a result.",
+    "Also named: media transcoding, Monte Carlo simulations, report generation, ETL steps."
+   ],
+   "callout": "Applies to invocations that start ==after== you update the function."
+  },
+  {
+   "layout": "code",
+   "title": "The ==one-line== change",
+   "filename": "set_timeout.sh",
+   "language": "bash",
+   "font_size": 30,
+   "highlight": [
+    2
+   ],
+   "code": "aws lambda update-function-configuration \\\n  --function-name my-demo-function \\\n  --timeout 1800 \\\n  --region us-east-1",
+   "foot": "1,800 seconds is the max. Higher values get a ==validation error==."
+  },
+  {
+   "layout": "checklist",
+   "tone": "warn",
+   "title": "Check the ==caller== first",
+   "items": [
+    "Other AWS services apply their own timeout",
+    "Client read and socket timeouts longer than the function",
+    "TCP keep-alive on the calling client",
+    "Raise the SDK read timeout for Invoke"
+   ],
+   "foot": "Short client timeout = ==still a failure==."
+  },
+  {
+   "layout": "cards",
+   "style": "grid",
+   "title": "Four ==expiry traps==",
+   "cards": [
+    {
+     "title": "NAT gateway",
+     "text": "Drops idle at 350 s. Send keep-alives."
+    },
+    {
+     "title": "Downstream idle",
+     "text": "RDS, ElastiCache, APIs must outlast the run."
+    },
+    {
+     "title": "Credentials",
+     "text": "Must stay valid, or refresh in background."
+    },
+    {
+     "title": "DNS cache",
+     "text": "JVM may never refresh. Set a 5 s TTL."
+    }
+   ],
+   "foot": "Long runs fail where ==short ones don't==."
+  },
+  {
+   "layout": "stat",
+   "kicker": "Concurrency math",
+   "value": "1,800",
+   "label": "concurrent executions at 1 request per second",
+   "context": "Concurrency = requests per second x average duration in seconds. 30 minutes needs twice the concurrency of 15 at the same rate.",
+   "source": "AWS Compute Blog, 19 Nov 2026"
+  },
+  {
+   "layout": "comparison",
+   "title": "Longer timeout or ==durable functions==?",
+   "label_width": 300,
+   "columns": [
+    "Timeout alone",
+    "+ Durable"
+   ],
+   "highlight": 1,
+   "rows": [
+    {
+     "label": "Best for",
+     "values": [
+      "idempotent jobs",
+      "costly re-runs"
+     ]
+    },
+    {
+     "label": "Fails at min 22/25",
+     "values": [
+      "restart at 0",
+      "resume"
+     ]
+    },
+    {
+     "label": "Mechanism",
+     "values": [
+      "queue retry",
+      "step() and wait()"
+     ]
+    },
+    {
+     "label": "Async total",
+     "values": [
+      "30 min",
+      "up to 1 year"
+     ]
+    },
+    {
+     "label": "Sync total",
+     "values": [
+      "30 min",
+      "30 min"
+     ]
+    }
+   ],
+   "foot": "Each invocation is still ==bound by the timeout==."
+  },
+  {
+   "layout": "recap",
+   "kicker": "TL;DR",
+   "lhs": "Use the 30 min",
+   "terms": [
+    "caller timeouts",
+    "keep-alives",
+    "concurrency math",
+    "checkpoints if costly"
+   ],
+   "cta": [
+    "Save this before you bump a timeout.",
+    "Source: AWS Compute Blog, 19 Nov 2026 (30-minute timeout for on-demand Lambda Event Functions)"
+   ]
+  }
+ ]
+}
