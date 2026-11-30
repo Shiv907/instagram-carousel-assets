@@ -1,6 +1,6 @@
 That MCP server your team spun up for a hackathon? It may still be answering requests, and nobody registered it. 👀
 
-I've seen this pattern so many times. Someone ships a quick agent demo, it works, everyone moves on, and the endpoint just keeps living.
+I've seen this so often: a quick agent demo ships, everyone moves on, the endpoint keeps living.
 
 On 23 Nov 2026 AWS made two halves of a fix generally available:
 - API Portal in API Gateway discovers LLM, MCP and A2A endpoints behind API Gateway, ALB and CloudFront from traffic logs and service configuration. No agents to deploy, no logs to forward. An undocumented MCP server shows up as a shadow API.
@@ -17,11 +17,11 @@ Before you rely on it, know the limits:
 - Bedrock's own Converse and InvokeModel calls aren't recognized (use a guardrail in the request)
 - if the Guardrails call fails, the rule counts by default, so nothing is blocked
 
-AWS's rollout advice is sensible: override the four rules that block by default to count, review what they catch on your own traffic, then remove the overrides one at a time.
+AWS's rollout advice: override the four rules that block by default to count, review what they catch on your own traffic, then remove the overrides one at a time.
 
 My take? Discovery is the step teams skip. You can't put a rule in front of an endpoint you don't know exists. So I'd run API Portal first and treat every surprise MCP server as a finding.
 
-Save this for your next security review 🔖 And be honest: how many MCP servers are running in your org that nobody has listed? Tell me below.
+Save this for your next security review 🔖 How many unlisted MCP servers are running in your org? Tell me below.
 
 Follow @shivanshu_builds for AI engineering on AWS, explained properly.
 
