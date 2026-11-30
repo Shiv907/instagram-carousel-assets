@@ -1,0 +1,194 @@
+{
+ "title": "AWS WAF AI endpoint discovery (shadow MCP)",
+ "handle": "@shivanshu_builds",
+ "theme": "paper-light",
+ "tag": "Shadow MCP",
+ "slug": "waf-ai-endpoint-discovery-shadow-mcp",
+ "hashtags": [
+  "aiagents",
+  "aws",
+  "mcp",
+  "aisecurity",
+  "awswaf"
+ ],
+ "caption": "That MCP server your team spun up for a hackathon? It may still be answering requests, and nobody registered it. 👀\n\nAWS launched (23 Nov 2026, generally available) two halves of a fix:\n- API Portal in API Gateway discovers LLM, MCP and A2A endpoints behind API Gateway, ALB and CloudFront from traffic logs and service configuration. No agents to deploy, no logs to forward. An undocumented MCP server shows up as a shadow API.\n- AWS WAF AI Security is a managed rule group that recognizes LLM, MCP and A2A traffic, blocks malformed MCP and A2A messages, and can call Bedrock Guardrails to check for prompt attacks, harmful content and sensitive information.\n\nHow discovery knows what it is looking at:\n- MCP: the MCP-Protocol-Version header (clients send it from 2025-06-18)\n- A2A: the A2A-Version header or query parameter (1.0), or a request to /.well-known/agent-card.json\n- LLM: known inference paths like /v1/chat/completions\n\nThe limits worth knowing before you rely on it:\n- an endpoint with no traffic gets no label, and clients that do not send the header are not identified\n- AI Security works on CloudFront, ALB and API Gateway REST APIs in 7 Regions\n- Bedrock's own Converse and InvokeModel calls are not recognized (use a guardrail in the request)\n- if the Guardrails call fails, the rule counts by default, so nothing is blocked\n\nAWS's rollout advice: override the four rules that block by default to count, review what they find on your own traffic, then remove the overrides one at a time.\n\nMy take: discovery is the step teams skip. You cannot put a rule in front of an endpoint you do not know exists, so run API Portal first and treat every surprise MCP server as a finding.\n\nSave this for your next security review 🔖 How many MCP servers do you think are running in your org that you have not listed? Tell me below.\n\nFollow @shivanshu_builds for AI engineering on AWS, explained properly.\n\nSource: https://aws.amazon.com/about-aws/whats-new/2026/11/waf-ai-endpoint-discovery-protection/",
+ "slides": [
+  {
+   "layout": "hook",
+   "motif": "terminal",
+   "glyph": "tools/list",
+   "kicker": "Security · AWS WAF",
+   "headline": "That MCP server your team spun up? ==Nobody registered it.==",
+   "sub": "AWS can now find MCP, A2A and LLM endpoints from live traffic, then protect them.",
+   "chips": [
+    "API Portal",
+    "WAF AI Security"
+   ]
+  },
+  {
+   "layout": "text",
+   "title": "How a ==shadow MCP== happens",
+   "paragraphs": [
+    "A new MCP server takes minutes. Behind a load balancer it skips your API gateway and security review.",
+    "Agents need no docs. MCP clients ask for tools. A2A clients read the agent card."
+   ],
+   "callout": "Every endpoint starts as a ==shadow API==: reachable, not governed."
+  },
+  {
+   "layout": "comparison",
+   "title": "How API Portal ==labels== AI traffic",
+   "label_width": 170,
+   "columns": [
+    "Signal",
+    "Or"
+   ],
+   "highlight": 0,
+   "rows": [
+    {
+     "label": "MCP",
+     "values": [
+      "MCP-Protocol-Version header",
+      "(from 2025-06-18)"
+     ]
+    },
+    {
+     "label": "A2A",
+     "values": [
+      "A2A-Version header",
+      "agent-card.json path"
+     ]
+    },
+    {
+     "label": "LLM",
+     "values": [
+      "/v1/chat/completions",
+      "/generate + gateway header"
+     ]
+    }
+   ],
+   "foot": "Headers and paths only. It ==never stores== bodies."
+  },
+  {
+   "layout": "cards",
+   "style": "grid",
+   "title": "What discovery ==can't== see",
+   "cards": [
+    {
+     "title": "Quiet endpoints",
+     "text": "No traffic, no label. Takes a few hours."
+    },
+    {
+     "title": "Missing headers",
+     "text": "Clients without the signal aren't identified."
+    },
+    {
+     "title": "Older MCP",
+     "text": "Versions before 2025-06-18 aren't identified."
+    },
+    {
+     "title": "Your tools",
+     "text": "No tool lists, agent cards or prompts."
+    }
+   ],
+   "foot": "An unlabeled endpoint is ==not== a safe one."
+  },
+  {
+   "layout": "code",
+   "title": "The ==signal== it looks for",
+   "filename": "request.http",
+   "language": "http",
+   "font_size": 32,
+   "highlight": [
+    3
+   ],
+   "code": "POST /mcp HTTP/1.1\nHost: tools.example.com\nMCP-Protocol-Version: 2026-07-28\nMcp-Method: tools/list",
+   "foot": "Sample request from AWS's launch blog. Version header = ==the label==."
+  },
+  {
+   "layout": "comparison",
+   "title": "What AI Security ==checks==",
+   "label_width": 250,
+   "columns": [
+    "Request",
+    "Response"
+   ],
+   "highlight": 0,
+   "rows": [
+    {
+     "label": "LLM",
+     "values": [
+      "Prompt attack, content filter",
+      "Sensitive info"
+     ]
+    },
+    {
+     "label": "MCP tools/call",
+     "values": [
+      "Prompt attack",
+      "Prompt attack, sensitive info"
+     ]
+    },
+    {
+     "label": "A2A message",
+     "values": [
+      "Prompt attack, content filter",
+      "Prompt attack, sensitive info"
+     ]
+    }
+   ],
+   "foot": "Via ==Bedrock Guardrails==. Malformed MCP and A2A is checked in WAF."
+  },
+  {
+   "layout": "checklist",
+   "title": "AWS's ==rollout== order",
+   "items": [
+    "Enable discovery in API Portal for the org",
+    "Add AI Security to the same protection pack",
+    "Override the 4 default-block rules to count",
+    "Review on your traffic, remove overrides one by one",
+    "Put CloudFront in front of AI endpoints"
+   ],
+   "foot": "Count ==first==. Block second."
+  },
+  {
+   "layout": "cards",
+   "style": "grid",
+   "tone": "warn",
+   "title": "Four ==limits== to know",
+   "cards": [
+    {
+     "title": "Regions",
+     "text": "7 Regions. Not GovCloud or China."
+    },
+    {
+     "title": "Versions",
+     "text": "MCP 2025-06-18+ and A2A 1.0 only."
+    },
+    {
+     "title": "Bedrock APIs",
+     "text": "Converse and InvokeModel aren't recognized."
+    },
+    {
+     "title": "Fail open",
+     "text": "If the Guardrails call fails, it counts, not blocks."
+    }
+   ],
+   "foot": "Extra fees apply. Bedrock bills ==inspection== separately."
+  },
+  {
+   "layout": "recap",
+   "kicker": "My take",
+   "lhs": "Shadow MCP",
+   "terms": [
+    "discover from traffic",
+    "count before block",
+    "know the limits",
+    "CloudFront in front"
+   ],
+   "cta": [
+    "Discovery first. You can't guard what you can't list. Save this.",
+    "Source: AWS What's New + Security Blog, 23 Nov 2026 (WAF AI endpoint discovery and protection)"
+   ]
+  }
+ ]
+}

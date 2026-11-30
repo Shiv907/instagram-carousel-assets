@@ -1,0 +1,26 @@
+That MCP server your team spun up for a hackathon? It may still be answering requests, and nobody registered it. 👀
+
+AWS launched (23 Nov 2026, generally available) two halves of a fix:
+- API Portal in API Gateway discovers LLM, MCP and A2A endpoints behind API Gateway, ALB and CloudFront from traffic logs and service configuration. No agents to deploy, no logs to forward. An undocumented MCP server shows up as a shadow API.
+- AWS WAF AI Security is a managed rule group that recognizes LLM, MCP and A2A traffic, blocks malformed MCP and A2A messages, and can call Bedrock Guardrails to check for prompt attacks, harmful content and sensitive information.
+
+How discovery knows what it is looking at:
+- MCP: the MCP-Protocol-Version header (clients send it from 2025-06-18)
+- A2A: the A2A-Version header or query parameter (1.0), or a request to /.well-known/agent-card.json
+- LLM: known inference paths like /v1/chat/completions
+
+The limits worth knowing before you rely on it:
+- an endpoint with no traffic gets no label, and clients that do not send the header are not identified
+- AI Security works on CloudFront, ALB and API Gateway REST APIs in 7 Regions
+- Bedrock's own Converse and InvokeModel calls are not recognized (use a guardrail in the request)
+- if the Guardrails call fails, the rule counts by default, so nothing is blocked
+
+AWS's rollout advice: override the four rules that block by default to count, review what they find on your own traffic, then remove the overrides one at a time.
+
+My take: discovery is the step teams skip. You cannot put a rule in front of an endpoint you do not know exists, so run API Portal first and treat every surprise MCP server as a finding.
+
+Save this for your next security review 🔖 How many MCP servers do you think are running in your org that you have not listed? Tell me below.
+
+Follow @shivanshu_builds for AI engineering on AWS, explained properly.
+
+Source: https://aws.amazon.com/about-aws/whats-new/2026/11/waf-ai-endpoint-discovery-protection/
