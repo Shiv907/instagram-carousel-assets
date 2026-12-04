@@ -1,0 +1,26 @@
+Your CloudTrail says an agent role deleted that table. Which agent? 🕵️
+
+AWS IAM announced verifiable agent and workload identities, in PREVIEW (AWS What's New, 1 Dec 2026). Each agent or workload (any non-human caller: an application, service or automated workflow) gets its own identity on top of your existing IAM roles.
+
+- The role defines what it can do.
+- The identity shows exactly which agent made each request.
+- You can reference the identity in IAM policies and audit it in CloudTrail.
+
+How it works:
+- identities use names you choose and are SPIFFE (Secure Production Identity Framework for Everyone) compliant
+- AWS issues an identity only after the service running the workload proves what it is
+- credentials are short-lived JSON Web Tokens or X.509 certificates that renew automatically and work with AWS, your APIs and third-party services
+- set up once per account or organization, scales to millions of agents and workloads
+- works with Amazon EKS, AgentCore Runtime and AgentCore Gateway in all commercial Regions
+
+Do not confuse it with AWS IAM Credential Broker (also preview, 29 Nov). Identity answers "which agent is this?". Credential Broker gets agents credentials for external systems like Snowflake, Databricks and Salesforce, through your identity provider (Okta, Microsoft Entra ID or Auth0), and your code only receives short-lived tokens. Both are part of "IAM for agents".
+
+My take: shared roles hide who did what. A per-agent identity is what makes "which agent?" an answerable question in an audit.
+
+Save this for your next access review 🔖 How many of your agents share one IAM role today? Tell me below.
+
+Follow @shivanshu_builds for AI engineering on AWS, explained properly.
+
+Sources: aws.amazon.com/about-aws/whats-new/2026/12/aws-iam-agent-workload-identity/ and aws.amazon.com/about-aws/whats-new/2026/11/aws-iam-credential-broker-preview/
+
+#aiagents #aws #iam #aisecurity #spiffe

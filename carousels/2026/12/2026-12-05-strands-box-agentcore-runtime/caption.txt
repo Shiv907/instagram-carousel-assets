@@ -1,0 +1,29 @@
+Your agent's sandbox policy should not change between your laptop and production. Now it doesn't. 🔒
+
+Strands Box, the open source sandbox for AI agents, now runs on Amazon Bedrock AgentCore Runtime (AWS What's New, 1 Dec 2026). Until now, running Box in the cloud meant packaging it yourself and setting up the AWS resources by hand.
+
+What changes:
+- the AgentCore CLI can create an agent project that runs in a Box from the start
+- you test locally under the same policy it uses in production
+- you deploy to AgentCore Runtime in a few commands
+
+How the layers work:
+- each session runs in its own microVM
+- inside it, Box checks every file path, command, HTTP request and MCP tool call against your policy, taking into account what the agent has already done
+- allowed requests leave through AgentCore Gateway, which adds tool credentials from AgentCore Identity, so the agent never holds them
+- for production agents, the runtime can sit in a VPC with no internet route
+- every allow and deny decision is recorded in CloudWatch Logs
+
+Policies are written in Dogwood, an open source policy language for agents. In the Strands quickstart the box refuses any request that no permit matches, so the loop is: run the agent, read what the box refused, allow only what it needs.
+
+Worth knowing: it is available in the Regions on AWS's supported list, pricing is on the AgentCore pricing page, and not every agent runs in a box unchanged (the quickstart notes the box routes all network traffic through its egress gateway).
+
+My take: the useful part is not the sandbox, it is that the policy you tested is the policy you ship, and the secrets never enter the sandbox.
+
+Save this for when you move an agent to production 🔖 Would you start with default-deny, or loosen it as you go? Tell me below.
+
+Follow @shivanshu_builds for AI engineering on AWS, explained properly.
+
+Sources: aws.amazon.com/about-aws/whats-new/2026/12/agentcore-runtime-strands-box/ and strandsagents.com/docs/user-guide/box/core/quickstart/
+
+#aiagents #aws #strandsagents #agentcore #aisecurity

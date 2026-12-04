@@ -1,0 +1,25 @@
+Your guardrail reads one message at a time. A real attack can be spread across several. 🧩
+
+Amazon Bedrock Guardrails announced stateful guardrails (AWS What's New, 29 Nov 2026). Label first: GATED PREVIEW, allowlisted customers only, in US East (N. Virginia) and US West (Oregon).
+
+What "stateful" means: each request is evaluated with your application's system prompt and the relevant session history, not only the current message. Your app sends the system prompt and the earlier turns, and Bedrock Guardrails selects the context that matters for each turn.
+
+Two checks on the InvokeGuardrailChecks API:
+- Stateful Prompt attack: fewer false positives on normal instructions that look like attacks (AWS's example: a coding agent told to ignore generated files), and better detection of attacks spread across turns or hidden in tool results
+- Security threat check: reviews user prompts and agent tool calls. It flags connections to domains and IPs that AWS threat intelligence marks as malicious, commands that expose credentials or escalate privileges, and tool calls that break a security principle given the session so far
+
+The pattern: call the security threat check before a tool runs. Your app can stop the call, ask the user to confirm it, or log it. The decision stays in your code.
+
+Compared with InvokeGuardrailChecks today (content filter, prompt attack and sensitive information checks on the messages you send): the new checks add the system prompt and session context.
+
+The announcement does not say pricing, latency or limits.
+
+My take: stateless checks catch the loud attacks. Agent attacks arrive in pieces, so context is the feature to watch.
+
+Save this for your agent security review 🔖 Which tool call would you gate first? Tell me below.
+
+Follow @shivanshu_builds for AI engineering on AWS, explained properly.
+
+Sources: aws.amazon.com/about-aws/whats-new/2026/11/bedrock-guardrails-stateful-guardrails-preview/ and aws.amazon.com/about-aws/whats-new/2026/06/amazon-bedrock-guardrails-api-ai/
+
+#aiagents #aws #bedrock #aisecurity #guardrails

@@ -1,0 +1,192 @@
+{
+ "title": "IAM agent and workload identity (preview)",
+ "handle": "@shivanshu_builds",
+ "theme": "paper-light",
+ "tag": "IAM preview",
+ "slug": "2026-12-07-iam-agent-workload-identity",
+ "hashtags": [
+  "aiagents",
+  "aws",
+  "iam",
+  "aisecurity",
+  "spiffe"
+ ],
+ "caption": "Your CloudTrail says an agent role deleted that table. Which agent? 🕵️\n\nAWS IAM announced verifiable agent and workload identities, in PREVIEW (AWS What's New, 1 Dec 2026). Each agent or workload (any non-human caller: an application, service or automated workflow) gets its own identity on top of your existing IAM roles.\n\n- The role defines what it can do.\n- The identity shows exactly which agent made each request.\n- You can reference the identity in IAM policies and audit it in CloudTrail.\n\nHow it works:\n- identities use names you choose and are SPIFFE (Secure Production Identity Framework for Everyone) compliant\n- AWS issues an identity only after the service running the workload proves what it is\n- credentials are short-lived JSON Web Tokens or X.509 certificates that renew automatically and work with AWS, your APIs and third-party services\n- set up once per account or organization, scales to millions of agents and workloads\n- works with Amazon EKS, AgentCore Runtime and AgentCore Gateway in all commercial Regions\n\nDo not confuse it with AWS IAM Credential Broker (also preview, 29 Nov). Identity answers \"which agent is this?\". Credential Broker gets agents credentials for external systems like Snowflake, Databricks and Salesforce, through your identity provider (Okta, Microsoft Entra ID or Auth0), and your code only receives short-lived tokens. Both are part of \"IAM for agents\".\n\nMy take: shared roles hide who did what. A per-agent identity is what makes \"which agent?\" an answerable question in an audit.\n\nSave this for your next access review 🔖 How many of your agents share one IAM role today? Tell me below.\n\nFollow @shivanshu_builds for AI engineering on AWS, explained properly.\n\nSources: aws.amazon.com/about-aws/whats-new/2026/12/aws-iam-agent-workload-identity/ and aws.amazon.com/about-aws/whats-new/2026/11/aws-iam-credential-broker-preview/",
+ "slides": [
+  {
+   "layout": "hook",
+   "motif": "nodes",
+   "glyph": "who?",
+   "kicker": "IAM for agents · Preview",
+   "headline": "Which agent made that call? ==Now IAM can say.==",
+   "sub": "Each agent gets its own verifiable identity, built on your IAM roles.",
+   "chips": [
+    "SPIFFE",
+    "CloudTrail"
+   ]
+  },
+  {
+   "layout": "text",
+   "title": "The role says ==what==. The identity says ==who==.",
+   "paragraphs": [
+    "The **role** defines what an agent can do.",
+    "The **identity** shows exactly which agent made each request. You can use it in IAM policies and audit it in CloudTrail."
+   ],
+   "callout": "A non-human caller gets its ==own identity==."
+  },
+  {
+   "layout": "flow",
+   "title": "How an identity is ==issued==",
+   "nodes": [
+    {
+     "label": "Your workload",
+     "sub": "EKS, AgentCore Runtime or Gateway",
+     "edge": "proves what it is"
+    },
+    {
+     "label": "AWS",
+     "sub": "issues a SPIFFE identity on your role",
+     "highlight": true,
+     "edge": "short-lived"
+    },
+    {
+     "label": "JWT or X.509",
+     "sub": "renews automatically",
+     "edge": "presented to"
+    },
+    {
+     "label": "AWS, your APIs, third parties"
+    }
+   ],
+   "foot": "Issued only after the service ==proves the workload==."
+  },
+  {
+   "layout": "cards",
+   "style": "grid",
+   "title": "What you ==get==",
+   "cards": [
+    {
+     "title": "SPIFFE compliant",
+     "text": "An open identity standard."
+    },
+    {
+     "title": "Your names",
+     "text": "Define identities in your own business context."
+    },
+    {
+     "title": "Short-lived",
+     "text": "JWTs and X.509 certificates, auto-renewed."
+    },
+    {
+     "title": "Scale",
+     "text": "Set up once per account or organization."
+    }
+   ],
+   "foot": "Built to scale to ==millions== of agents and workloads."
+  },
+  {
+   "layout": "bullets",
+   "title": "Three places you ==use it==",
+   "marker": "number",
+   "items": [
+    {
+     "title": "Authorize",
+     "text": "reference the identity in IAM policies"
+    },
+    {
+     "title": "Audit",
+     "text": "CloudTrail shows which agent made the request"
+    },
+    {
+     "title": "Present",
+     "text": "JWT or X.509 works with AWS, your APIs and third parties"
+    }
+   ]
+  },
+  {
+   "layout": "checklist",
+   "title": "Where it ==works today==",
+   "items": [
+    "Amazon EKS",
+    "Amazon Bedrock AgentCore Runtime",
+    "Amazon Bedrock AgentCore Gateway",
+    "All commercial AWS Regions"
+   ],
+   "foot": "Status: ==preview==."
+  },
+  {
+   "layout": "comparison",
+   "title": "Identity vs ==Credential Broker==",
+   "label_width": 150,
+   "columns": [
+    "Agent identity",
+    "Credential Broker"
+   ],
+   "highlight": 0,
+   "rows": [
+    {
+     "label": "Answers",
+     "values": [
+      "which agent is this?",
+      "how does it reach external systems?"
+     ]
+    },
+    {
+     "label": "Gives",
+     "values": [
+      "JWT or X.509",
+      "OAuth tokens, API keys"
+     ]
+    },
+    {
+     "label": "Via",
+     "values": [
+      "your IAM roles",
+      "Okta, Entra ID, Auth0"
+     ]
+    },
+    {
+     "label": "Status",
+     "values": [
+      "preview",
+      "public preview"
+     ]
+    }
+   ],
+   "foot": "Both are part of ==IAM for agents==."
+  },
+  {
+   "layout": "pitfalls",
+   "title": "Before you ==rely on it==",
+   "cards": [
+    {
+     "title": "Preview",
+     "text": "Not generally available yet. Expect changes."
+    },
+    {
+     "title": "Not permissions",
+     "text": "The role still defines what an agent can do."
+    },
+    {
+     "title": "Not announced",
+     "text": "Pricing and limits. See the IAM User Guide."
+    }
+   ]
+  },
+  {
+   "layout": "recap",
+   "kicker": "My take",
+   "lhs": "Agent identity",
+   "terms": [
+    "role = what",
+    "identity = which agent",
+    "audit in CloudTrail",
+    "still preview"
+   ],
+   "cta": [
+    "Stop sharing one role across agents. Save this.",
+    "Sources: AWS What's New, 1 Dec 2026 (IAM agent and workload identity, preview) and 29 Nov 2026 (IAM Credential Broker)"
+   ]
+  }
+ ]
+}

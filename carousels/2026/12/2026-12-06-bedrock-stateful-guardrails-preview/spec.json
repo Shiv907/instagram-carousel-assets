@@ -1,0 +1,193 @@
+{
+ "title": "Bedrock stateful guardrails (gated preview)",
+ "handle": "@shivanshu_builds",
+ "theme": "paper-light",
+ "tag": "Preview",
+ "slug": "2026-12-06-bedrock-stateful-guardrails-preview",
+ "hashtags": [
+  "aiagents",
+  "aws",
+  "bedrock",
+  "aisecurity",
+  "guardrails"
+ ],
+ "caption": "Your guardrail reads one message at a time. A real attack can be spread across several. 🧩\n\nAmazon Bedrock Guardrails announced stateful guardrails (AWS What's New, 29 Nov 2026). Label first: GATED PREVIEW, allowlisted customers only, in US East (N. Virginia) and US West (Oregon).\n\nWhat \"stateful\" means: each request is evaluated with your application's system prompt and the relevant session history, not only the current message. Your app sends the system prompt and the earlier turns, and Bedrock Guardrails selects the context that matters for each turn.\n\nTwo checks on the InvokeGuardrailChecks API:\n- Stateful Prompt attack: fewer false positives on normal instructions that look like attacks (AWS's example: a coding agent told to ignore generated files), and better detection of attacks spread across turns or hidden in tool results\n- Security threat check: reviews user prompts and agent tool calls. It flags connections to domains and IPs that AWS threat intelligence marks as malicious, commands that expose credentials or escalate privileges, and tool calls that break a security principle given the session so far\n\nThe pattern: call the security threat check before a tool runs. Your app can stop the call, ask the user to confirm it, or log it. The decision stays in your code.\n\nCompared with InvokeGuardrailChecks today (content filter, prompt attack and sensitive information checks on the messages you send): the new checks add the system prompt and session context.\n\nThe announcement does not say pricing, latency or limits.\n\nMy take: stateless checks catch the loud attacks. Agent attacks arrive in pieces, so context is the feature to watch.\n\nSave this for your agent security review 🔖 Which tool call would you gate first? Tell me below.\n\nFollow @shivanshu_builds for AI engineering on AWS, explained properly.\n\nSources: aws.amazon.com/about-aws/whats-new/2026/11/bedrock-guardrails-stateful-guardrails-preview/ and aws.amazon.com/about-aws/whats-new/2026/06/amazon-bedrock-guardrails-api-ai/",
+ "slides": [
+  {
+   "layout": "hook",
+   "motif": "nodes",
+   "glyph": "turns",
+   "kicker": "Preview · Bedrock Guardrails",
+   "headline": "Attacks spread across turns. ==Your guardrail reads one.==",
+   "sub": "Stateful guardrails check each request with the system prompt and session history.",
+   "chips": [
+    "Gated preview",
+    "us-east-1 · us-west-2"
+   ]
+  },
+  {
+   "layout": "comparison",
+   "title": "Stateless vs ==stateful==",
+   "label_width": 170,
+   "columns": [
+    "InvokeGuardrailChecks",
+    "Stateful (preview)"
+   ],
+   "highlight": 1,
+   "rows": [
+    {
+     "label": "Sees",
+     "values": [
+      "the messages you send",
+      "system prompt + session history"
+     ]
+    },
+    {
+     "label": "Context",
+     "values": [
+      "you decide what to send",
+      "Bedrock selects what matters"
+     ]
+    },
+    {
+     "label": "Checks",
+     "values": [
+      "content, prompt attack, PII",
+      "stateful prompt attack, threat"
+     ]
+    },
+    {
+     "label": "Status",
+     "values": [
+      "7 Regions",
+      "gated preview, 2 Regions"
+     ]
+    }
+   ],
+   "foot": "Same API. The new checks add ==context==."
+  },
+  {
+   "layout": "text",
+   "title": "Why one message ==isn't enough==",
+   "paragraphs": [
+    "Normal instructions can look like attacks. AWS's example: a coding agent told to **ignore generated files**.",
+    "And real attacks can be **spread across turns** or **hidden in tool results**."
+   ],
+   "callout": "A per-message filter gets ==both== wrong."
+  },
+  {
+   "layout": "flow",
+   "title": "How a ==stateful check== runs",
+   "nodes": [
+    {
+     "label": "Your app",
+     "sub": "sends system prompt + earlier turns",
+     "edge": "each request"
+    },
+    {
+     "label": "Bedrock Guardrails",
+     "sub": "selects the context that matters",
+     "highlight": true,
+     "edge": "result"
+    },
+    {
+     "label": "Your code",
+     "sub": "allow, stop, confirm or log"
+    }
+   ],
+   "foot": "You send it all. ==Guardrails picks==."
+  },
+  {
+   "layout": "cards",
+   "style": "grid",
+   "title": "Two checks in the ==preview==",
+   "cards": [
+    {
+     "title": "Stateful Prompt attack",
+     "text": "Fewer false positives. Catches multi-turn and tool-result attacks."
+    },
+    {
+     "title": "Security threat",
+     "text": "Reviews user prompts and agent tool calls against the session so far."
+    }
+   ],
+   "foot": "Both run on the ==InvokeGuardrailChecks== API."
+  },
+  {
+   "layout": "bullets",
+   "title": "What the ==security threat== check flags",
+   "marker": "number",
+   "items": [
+    {
+     "title": "Malicious destinations",
+     "text": "domains and IPs AWS threat intelligence marks as malicious"
+    },
+    {
+     "title": "Credential exposure",
+     "text": "commands that expose credentials or escalate privileges"
+    },
+    {
+     "title": "Broken principles",
+     "text": "tool calls that break a security principle, given the session so far"
+    }
+   ]
+  },
+  {
+   "layout": "timeline",
+   "title": "Gate a tool ==before it runs==",
+   "pill": "Agent wants to call a tool",
+   "pill_label": "Loop:",
+   "steps": [
+    {
+     "label": "Step 1",
+     "title": "model proposes a tool call",
+     "result": "nothing has run yet"
+    },
+    {
+     "label": "Step 2",
+     "title": "your app calls the threat check",
+     "result": "with prompt and history"
+    },
+    {
+     "label": "Step 3",
+     "title": "your app decides",
+     "result": "stop, ask the user, or log"
+    }
+   ],
+   "foot": "The decision stays ==in your code==."
+  },
+  {
+   "layout": "pitfalls",
+   "title": "Preview ==caveats==",
+   "cards": [
+    {
+     "title": "Gated",
+     "text": "Allowlisted customers only, in US East (N. Virginia) and US West (Oregon)."
+    },
+    {
+     "title": "Access",
+     "text": "Contact your AWS account team or use the request form."
+    },
+    {
+     "title": "Not announced",
+     "text": "Pricing, latency and limits. Don't plan around it yet."
+    }
+   ]
+  },
+  {
+   "layout": "recap",
+   "kicker": "My take",
+   "lhs": "Stateful guardrails",
+   "terms": [
+    "system prompt",
+    "session history",
+    "gate tool calls",
+    "you decide"
+   ],
+   "cta": [
+    "Context is the feature. Save this.",
+    "Sources: AWS What's New, 29 Nov 2026 (stateful guardrails, gated preview) and 16 Jun 2026 (InvokeGuardrailChecks)"
+   ]
+  }
+ ]
+}

@@ -1,0 +1,165 @@
+{
+ "title": "Strands Box on AgentCore Runtime",
+ "handle": "@shivanshu_builds",
+ "theme": "paper-light",
+ "tag": "Strands Box",
+ "slug": "2026-12-05-strands-box-agentcore-runtime",
+ "hashtags": [
+  "aiagents",
+  "aws",
+  "strandsagents",
+  "agentcore",
+  "aisecurity"
+ ],
+ "caption": "Your agent's sandbox policy should not change between your laptop and production. Now it doesn't. 🔒\n\nStrands Box, the open source sandbox for AI agents, now runs on Amazon Bedrock AgentCore Runtime (AWS What's New, 1 Dec 2026). Until now, running Box in the cloud meant packaging it yourself and setting up the AWS resources by hand.\n\nWhat changes:\n- the AgentCore CLI can create an agent project that runs in a Box from the start\n- you test locally under the same policy it uses in production\n- you deploy to AgentCore Runtime in a few commands\n\nHow the layers work:\n- each session runs in its own microVM\n- inside it, Box checks every file path, command, HTTP request and MCP tool call against your policy, taking into account what the agent has already done\n- allowed requests leave through AgentCore Gateway, which adds tool credentials from AgentCore Identity, so the agent never holds them\n- for production agents, the runtime can sit in a VPC with no internet route\n- every allow and deny decision is recorded in CloudWatch Logs\n\nPolicies are written in Dogwood, an open source policy language for agents. In the Strands quickstart the box refuses any request that no permit matches, so the loop is: run the agent, read what the box refused, allow only what it needs.\n\nWorth knowing: it is available in the Regions on AWS's supported list, pricing is on the AgentCore pricing page, and not every agent runs in a box unchanged (the quickstart notes the box routes all network traffic through its egress gateway).\n\nMy take: the useful part is not the sandbox, it is that the policy you tested is the policy you ship, and the secrets never enter the sandbox.\n\nSave this for when you move an agent to production 🔖 Would you start with default-deny, or loosen it as you go? Tell me below.\n\nFollow @shivanshu_builds for AI engineering on AWS, explained properly.\n\nSources: aws.amazon.com/about-aws/whats-new/2026/12/agentcore-runtime-strands-box/ and strandsagents.com/docs/user-guide/box/core/quickstart/",
+ "slides": [
+  {
+   "layout": "hook",
+   "motif": "stack",
+   "kicker": "AgentCore Runtime · Strands Box",
+   "headline": "One agent policy. ==Laptop to production.==",
+   "sub": "Strands Box now runs on AgentCore Runtime, so the policy you test is the one you ship.",
+   "chips": [
+    "microVM",
+    "Dogwood policy"
+   ]
+  },
+  {
+   "layout": "text",
+   "title": "Before, you ==packaged it yourself==",
+   "paragraphs": [
+    "Running Box in the cloud meant packaging it yourself and setting up AWS resources by hand.",
+    "Now the AgentCore CLI creates a project that runs in a Box. Test locally, deploy in a few commands."
+   ],
+   "callout": "Same policy on your laptop and in ==production==."
+  },
+  {
+   "layout": "flow",
+   "title": "Layers between agent and ==your tools==",
+   "nodes": [
+    {
+     "label": "Runtime microVM",
+     "sub": "one per session",
+     "edge": "every call"
+    },
+    {
+     "label": "Strands Box",
+     "sub": "checks it against your policy",
+     "highlight": true,
+     "edge": "allowed only"
+    },
+    {
+     "label": "AgentCore Gateway",
+     "sub": "adds credentials from Identity"
+    }
+   ],
+   "foot": "The agent never holds ==tool credentials==."
+  },
+  {
+   "layout": "cards",
+   "style": "grid",
+   "title": "Box checks ==four things==",
+   "cards": [
+    {
+     "title": "File paths",
+     "text": "Every read and write."
+    },
+    {
+     "title": "Commands",
+     "text": "Every command the agent runs."
+    },
+    {
+     "title": "HTTP requests",
+     "text": "Every outbound call."
+    },
+    {
+     "title": "MCP tool calls",
+     "text": "Every tool the agent invokes."
+    }
+   ],
+   "foot": "Each check also considers ==what the agent already did==."
+  },
+  {
+   "layout": "code",
+   "title": "A ==Dogwood== permit",
+   "filename": "policy.dw",
+   "language": "text",
+   "font_size": 30,
+   "highlight": [
+    2,
+    3,
+    4
+   ],
+   "code": "// Write anything in the project.\n@id(\"project_write\")\npermit (principal,\n  action == Box::Action::\"fs:write\", resource)\nwhen { context.input.path\n  like \"~/box-tutorial/my-project/*\" };",
+   "foot": "From the Strands quickstart. No matching permit? The box ==refuses==."
+  },
+  {
+   "layout": "timeline",
+   "title": "The ==allow-only-what-it-needs== loop",
+   "pill": "Strands quickstart example",
+   "pill_label": "Run:",
+   "steps": [
+    {
+     "label": "Step 1",
+     "title": "agent tries to write a file",
+     "result": "policy allows reads only"
+    },
+    {
+     "label": "Step 2",
+     "code": "deny fs:write ~/…/README.md",
+     "result": "the decision log shows the refusal"
+    },
+    {
+     "label": "Step 3",
+     "title": "add one `permit`",
+     "result": "rerun, the write goes through"
+    }
+   ],
+   "foot": "Run it, read the ==deny==, allow one thing."
+  },
+  {
+   "layout": "checklist",
+   "title": "What AWS ==builds in== for production",
+   "items": [
+    "Each session in its own microVM",
+    "Runtime in a VPC with no internet route",
+    "Credentials added by Gateway, not held by the agent",
+    "Every allow and deny logged in CloudWatch Logs"
+   ],
+   "foot": "Isolation, ==egress control== and an audit trail."
+  },
+  {
+   "layout": "pitfalls",
+   "title": "Before you ==rely on it==",
+   "cards": [
+    {
+     "title": "Regions",
+     "text": "Only AWS's supported list. Pricing: see AgentCore pricing."
+    },
+    {
+     "title": "Not unchanged",
+     "text": "All traffic goes through Box's egress gateway. Some agents need changes."
+    },
+    {
+     "title": "Expect denies",
+     "text": "Default-deny. Even a version ping was refused in the quickstart until the policy named it."
+    }
+   ]
+  },
+  {
+   "layout": "recap",
+   "kicker": "My take",
+   "lhs": "Strands Box",
+   "terms": [
+    "same policy everywhere",
+    "microVM per session",
+    "Gateway holds the keys",
+    "every decision logged"
+   ],
+   "cta": [
+    "Test locally. Ship the same policy. Save this.",
+    "Sources: AWS What's New, 1 Dec 2026 (AgentCore Runtime supports Strands Box); Strands Box quickstart (strandsagents.com)"
+   ]
+  }
+ ]
+}
