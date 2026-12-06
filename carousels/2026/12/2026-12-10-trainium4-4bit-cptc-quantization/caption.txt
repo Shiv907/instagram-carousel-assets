@@ -1,0 +1,26 @@
+4-bit AI usually delivers about 3 bits. Here is how Trainium4 gets nearly all 4 🧮
+
+Amazon Science (Ron Diamant, 3 Dec 2026) explains how AWS Trainium4 quantizes weights.
+
+The idea:
+- 4-bit weights move a quarter of the data of bf16, so tokens get cheaper and faster
+- but 4 bits means 16 values. The range is cut into 16 intervals and every value in an interval is rounded to one representative
+- effective precision = how many of the four bits carry useful information
+- today's 4-bit formats deliver about three bits of it
+
+AWS's illustration with pairs of weights (they form a round cloud):
+- uniform square grid: 78%
+- nonuniform, finer cells at the centre: 84%
+- Trainium4's CPTC (computed-permutation trellis coding) quantizes up to 256 numbers together, supports 1 to 6 bit types, dequantizes fully in hardware: 98% at four bits
+
+You can take higher quality at 4 bits, or drop to 3 bits for cheaper, faster tokens at quality similar to existing 4-bit formats. In AWS's testing CPTC also compressed the KV cache 3.5x with practically no quality impact.
+
+Fine print: Trainium4 is due in the second half of next year, and these are AWS's own numbers.
+
+Save this if you want the maths behind quantization 🔖 What would you do with 3.5x more context? Tell me below.
+
+Follow @shivanshu_builds for AI engineering and the maths behind it.
+
+Source: amazon.science/blog/aws-trainium4-delivers-the-full-value-of-4-bit-ai-with-almost-nothing-wasted
+
+#machinelearning #quantization #aws #trainium #llm

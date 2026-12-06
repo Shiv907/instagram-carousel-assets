@@ -1,0 +1,165 @@
+{
+ "title": "CloudWatch Omni agent experiments as a CI gate",
+ "tag": "CloudWatch Omni",
+ "caption": "Your agent passed yesterday. Did it pass after today's prompt change? 🧪\n\nAmazon CloudWatch Omni now has agent experiments (AWS What's New, 1 Dec 2026). You test a new agent version against your datasets, score every test case with your evaluators, and get a pass or fail verdict before release.\n\nHow it works:\n- a run tests ONE agent version on ONE dataset version\n- every case is scored by the evaluators you declare\n- a rule turns the scores into Passed or Failed\n- a control run (usually the last passing run) is paired case by case, so you see regressed and fixed cases\n- the command's exit code is the verdict, so a failed run fails your pipeline step\n\nIt gates agents on Amazon Bedrock AgentCore Runtime or any HTTPS endpoint.\n\nFine print from the docs:\n- a run with no rule has no verdict and exits 0, so it always \"passes\"\n- judge models score the same answer differently each time, so allow a small drop vs the control run and keep a passRate floor\n- your agent must set session.id on its spans, otherwise every case ends as Not scored\n\nMy take: treat prompt and model changes like code changes. If CI cannot fail on them, you are shipping on vibes.\n\nSave this for your next agent release 🔖 Do you gate agent changes in CI today? Tell me below.\n\nFollow @shivanshu_builds for AI engineering on AWS, explained properly.\n\nSources: aws.amazon.com/about-aws/whats-new/2026/12/cloudwatch-omni-agent-observability-v2/ and docs.aws.amazon.com/AmazonCloudWatch/latest/monitoring/omni-agents-experiments.html",
+ "hashtags": [
+  "aiagents",
+  "aws",
+  "cloudwatch",
+  "llmevals",
+  "devops"
+ ],
+ "slides": [
+  {
+   "layout": "hook",
+   "motif": "terminal",
+   "glyph": "experiments run",
+   "kicker": "CloudWatch Omni",
+   "headline": "Your agent change passed review. ==Did it pass the eval?==",
+   "sub": "Gate agent releases in CI. A failed verdict fails the build.",
+   "chips": [
+    "Experiments",
+    "CI gate"
+   ]
+  },
+  {
+   "layout": "text",
+   "title": "Did the change make it ==better or worse?==",
+   "paragraphs": [
+    "An **experiment** records runs of one agent against your datasets. Each run scores every test case with your evaluators.",
+    "With a **rule**, a run ends as `Passed`, `Failed` or `Did not finish`."
+   ],
+   "callout": "A recorded, repeatable comparison that can ==block a release==."
+  },
+  {
+   "layout": "flow",
+   "title": "One ==run==, end to end",
+   "nodes": [
+    {
+     "label": "Dataset version",
+     "sub": "your test cases",
+     "edge": "each case in its own session"
+    },
+    {
+     "label": "Agent version",
+     "sub": "AgentCore Runtime or any HTTPS endpoint",
+     "edge": "scored by your evaluators"
+    },
+    {
+     "label": "Control run",
+     "sub": "usually the last passing run",
+     "highlight": true,
+     "edge": "paired by case ID"
+    },
+    {
+     "label": "Verdict",
+     "sub": "Passed or Failed"
+    }
+   ],
+   "foot": "Exit code ==0== passes the step. Exit code ==1== fails it."
+  },
+  {
+   "layout": "code",
+   "title": "The ==CI step==",
+   "filename": "pipeline step",
+   "language": "bash",
+   "font_size": 30,
+   "highlight": [
+    1,
+    6,
+    7
+   ],
+   "code": "experiments run \\\n  --experiment shopping-assistant-release-gate \\\n  --agent-endpoint <spec file or runtime ARN> \\\n  --dataset agentcore:<datasetId>@<version> \\\n  --rule rule.json \\\n  --control latest-passed \\\n  --metadata gitCommit=\"$GIT_SHA\"",
+   "foot": "From the AWS docs. ==--control latest-passed== compares with the last green run."
+  },
+  {
+   "layout": "code",
+   "title": "A ==rule== (trimmed)",
+   "filename": "rule.json",
+   "language": "json",
+   "font_size": 30,
+   "highlight": [
+    8,
+    9
+   ],
+   "code": "{\n \"name\": \"release-gates\",\n \"caseCriteria\": [{\"evaluator\": {\n   \"evaluatorId\": \"Builtin.Correctness\",\n   \"threshold\": {\"minScore\": 0.8}}}],\n \"gates\": [\n  {\"metric\": {\"passRate\": {}},\n   \"bound\": {\"min\": 0.95}},\n  {\"metric\": {\"regressedCases\": {}},\n   \"bound\": {\"max\": 0}}\n ]\n}",
+   "foot": "Trimmed from AWS's example. ==Zero regressed cases==, 95% pass rate."
+  },
+  {
+   "layout": "cards",
+   "style": "grid",
+   "title": "Two layers, ==every check must hold==",
+   "cards": [
+    {
+     "title": "Case checks",
+     "text": "Does each case pass? Score above a minimum, or accepted label."
+    },
+    {
+     "title": "Run checks",
+     "text": "Does the run pass? Pass rate, averages."
+    },
+    {
+     "title": "Regressed case",
+     "text": "Passed on control, fails now."
+    },
+    {
+     "title": "Fixed case",
+     "text": "Failed on control, passes now."
+    }
+   ],
+   "foot": "Same ==dataset version== and evaluators for both."
+  },
+  {
+   "layout": "pitfalls",
+   "title": "Four ways the gate ==lies==",
+   "cards": [
+    {
+     "title": "No rule",
+     "text": "No verdict, exit 0. Every such run passes."
+    },
+    {
+     "title": "Zero tolerance",
+     "text": "Judges vary. Allow a small drop vs control, keep a passRate floor."
+    },
+    {
+     "title": "Missing session.id",
+     "text": "No spans found. Every case is Not scored."
+    },
+    {
+     "title": "Unscored cases",
+     "text": "They lower the pass rate. Default cap is 5%."
+    }
+   ]
+  },
+  {
+   "layout": "checklist",
+   "title": "Wire it in ==5 steps==",
+   "items": [
+    "Run `experiments check` first",
+    "Make one passing run with no comparison",
+    "Switch to `--control latest-passed`",
+    "Label runs with `--metadata` (commit, prompt, model)",
+    "Let the nonzero exit code fail the step"
+   ],
+   "foot": "No match for the control? The command exits ==3==."
+  },
+  {
+   "layout": "recap",
+   "kicker": "My take",
+   "lhs": "Agent release gate",
+   "terms": [
+    "dataset",
+    "evaluators",
+    "rule",
+    "control run"
+   ],
+   "cta": [
+    "Treat prompt changes like code changes. Save this.",
+    "Sources: AWS What's New, 1 Dec 2026 (CloudWatch Omni agent experiments) and the CloudWatch User Guide, Experiments page"
+   ]
+  }
+ ],
+ "handle": "@shivanshu_builds",
+ "theme": "paper-light",
+ "slug": "2026-12-08-cloudwatch-omni-agent-experiments-ci-gate"
+}

@@ -1,0 +1,173 @@
+{
+ "title": "Agent cost visibility: an estimate, not your bill",
+ "tag": "Agent cost",
+ "caption": "Your agent cost dashboard is an estimate. Do you know what it counts? 💸\n\nOn 1 Dec 2026 AWS added agent cost visibility in preview (AWS What's New): near-real-time cost estimates across agents, sessions and accounts.\n\nWhat shipped:\n- AgentCore Observability cost visibility: estimated cost by session, trace and span, split by model inference, compute, memory, gateway and tools\n- CloudWatch alarms on cost thresholds\n- AWS Agent Registry: one view of agent cost and usage across accounts, for agents on AgentCore Runtime\n- AgentCore Evaluations prices cut 10x for built-in evaluators and 3x for custom ones\n\nThe fine print in the CloudWatch Omni agent cost docs:\n- every figure is an estimate at list price, not your AWS bill\n- cost is summed from spans that reach CloudWatch, so a dropped span (sampling) adds no cost\n- two libraries recording the same model call as CLIENT spans count it twice\n- a model with no list price shows \"No estimate\", never $0\n- usage from before cost recording began adds nothing\n\nPreview in US West (Oregon), US East (N. Virginia) and US East (Ohio).\n\nMy take: an agent cost number is only as complete as your traces. Check the spans before you trust the total.\n\nSave this for your next cost review 🔖 Which agent surprised you most on cost? Tell me below.\n\nFollow @shivanshu_builds for AI engineering on AWS, explained properly.\n\nSources: aws.amazon.com/about-aws/whats-new/2026/12/agentcore-agent-fleet-cost-visibility/ and docs.aws.amazon.com/AmazonCloudWatch/latest/monitoring/omni-agent-cost.html",
+ "hashtags": [
+  "aiagents",
+  "aws",
+  "finops",
+  "agentcore",
+  "observability"
+ ],
+ "slides": [
+  {
+   "layout": "hook",
+   "motif": "stack",
+   "kicker": "Agent cost · Preview",
+   "headline": "Your agent cost dashboard is ==an estimate.==",
+   "sub": "AWS now shows cost per agent, session and span. Know what it counts.",
+   "chips": [
+    "AgentCore",
+    "CloudWatch"
+   ]
+  },
+  {
+   "layout": "bullets",
+   "title": "What AWS ==shipped==",
+   "marker": "number",
+   "items": [
+    {
+     "title": "Cost by session, trace, span",
+     "text": "split by model inference, compute, memory, gateway, tools"
+    },
+    {
+     "title": "Cost alarms",
+     "text": "CloudWatch alarms on thresholds"
+    },
+    {
+     "title": "Fleet view",
+     "text": "Agent Registry: cost and usage across accounts, preview"
+    }
+   ],
+   "foot": "Announced 1 Dec 2026. ==Preview==, three US Regions."
+  },
+  {
+   "layout": "flow",
+   "title": "How the ==estimate== is made",
+   "nodes": [
+    {
+     "label": "Model call",
+     "sub": "Bedrock model",
+     "edge": "recorded as a span"
+    },
+    {
+     "label": "CLIENT span",
+     "sub": "model ID + token counts",
+     "edge": "priced at list price"
+    },
+    {
+     "label": "Cost on the span",
+     "sub": "added in CloudWatch",
+     "highlight": true,
+     "edge": "summed"
+    },
+    {
+     "label": "Agent cost page",
+     "sub": "by agent, model, session"
+    }
+   ],
+   "foot": "A ==list-price estimate==, not your bill."
+  },
+  {
+   "layout": "code",
+   "title": "What a ==priced span== needs",
+   "filename": "model-call span",
+   "language": "yaml",
+   "font_size": 30,
+   "highlight": [
+    1,
+    2,
+    3
+   ],
+   "code": "span kind: CLIENT\ngen_ai.operation.name: chat\ngen_ai.request.model: <Bedrock model ID>\ngen_ai.usage.input_tokens: <count>\ngen_ai.usage.output_tokens: <count>",
+   "foot": "Miss one and the call adds ==nothing== to any total."
+  },
+  {
+   "layout": "pitfalls",
+   "title": "Four ways the total is ==wrong==",
+   "cards": [
+    {
+     "title": "Dropped spans",
+     "text": "Sampled out before export? That call adds no cost."
+    },
+    {
+     "title": "Double count",
+     "text": "Two libraries record one call as CLIENT spans. It counts twice."
+    },
+    {
+     "title": "No list price",
+     "text": "Shows No estimate, never $0."
+    },
+    {
+     "title": "Before recording",
+     "text": "Older usage has no estimate and adds nothing."
+    }
+   ]
+  },
+  {
+   "layout": "cards",
+   "style": "grid",
+   "title": "Slice it to ==find the spend==",
+   "cards": [
+    {
+     "title": "By agent",
+     "text": "Which agent costs the most."
+    },
+    {
+     "title": "By model",
+     "text": "Judge model of an evaluation counts here too."
+    },
+    {
+     "title": "By session",
+     "text": "One point per costed session."
+    },
+    {
+     "title": "By attribute",
+     "text": "Record a release version on each call and compare two versions."
+    }
+   ],
+   "foot": "Plus a ==threshold alert== from the same page."
+  },
+  {
+   "layout": "text",
+   "title": "Evaluations got ==cheaper==",
+   "paragraphs": [
+    "AgentCore Evaluations cut prices: **10x** for built-in evaluators and **3x** for custom evaluators.",
+    "AWS's reason: so teams can evaluate **every session** without a trade-off."
+   ],
+   "callout": "Evaluation cost shows up ==separately== from inference."
+  },
+  {
+   "layout": "checklist",
+   "tone": "warn",
+   "title": "Before you trust ==the number==",
+   "items": [
+    "Every model call is a CLIENT span",
+    "One library records each call",
+    "You know your trace sampling rate",
+    "Bedrock model IDs on the spans",
+    "Compare the total with your bill",
+    "Set one threshold alarm"
+   ],
+   "foot": "My take: cost is only as complete as your ==traces==."
+  },
+  {
+   "layout": "recap",
+   "kicker": "TL;DR",
+   "lhs": "Agent cost",
+   "terms": [
+    "spans in",
+    "list-price estimate",
+    "alarm on it",
+    "not your bill"
+   ],
+   "cta": [
+    "Check the spans before the total. Save this.",
+    "Sources: AWS What's New, 1 Dec 2026 (AgentCore cost visibility) and the CloudWatch User Guide, Agent cost page"
+   ]
+  }
+ ],
+ "handle": "@shivanshu_builds",
+ "theme": "paper-light",
+ "slug": "2026-12-09-agent-cost-estimate-spans"
+}

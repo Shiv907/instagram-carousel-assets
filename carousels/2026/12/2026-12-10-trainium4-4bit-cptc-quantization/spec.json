@@ -1,0 +1,171 @@
+{
+ "title": "Trainium4 CPTC: getting all four bits from 4-bit",
+ "tag": "ML maths",
+ "caption": "4-bit AI usually delivers about 3 bits. Here is how Trainium4 gets nearly all 4 🧮\n\nAmazon Science (Ron Diamant, 3 Dec 2026) explains how AWS Trainium4 quantizes weights.\n\nThe idea:\n- 4-bit weights move a quarter of the data of bf16, so tokens get cheaper and faster\n- but 4 bits means 16 values. The range is cut into 16 intervals and every value in an interval is rounded to one representative\n- effective precision = how many of the four bits carry useful information\n- today's 4-bit formats deliver about three bits of it\n\nAWS's illustration with pairs of weights (they form a round cloud):\n- uniform square grid: 78%\n- nonuniform, finer cells at the centre: 84%\n- Trainium4's CPTC (computed-permutation trellis coding) quantizes up to 256 numbers together, supports 1 to 6 bit types, dequantizes fully in hardware: 98% at four bits\n\nYou can take higher quality at 4 bits, or drop to 3 bits for cheaper, faster tokens at quality similar to existing 4-bit formats. In AWS's testing CPTC also compressed the KV cache 3.5x with practically no quality impact.\n\nFine print: Trainium4 is due in the second half of next year, and these are AWS's own numbers.\n\nSave this if you want the maths behind quantization 🔖 What would you do with 3.5x more context? Tell me below.\n\nFollow @shivanshu_builds for AI engineering and the maths behind it.\n\nSource: amazon.science/blog/aws-trainium4-delivers-the-full-value-of-4-bit-ai-with-almost-nothing-wasted",
+ "hashtags": [
+  "machinelearning",
+  "quantization",
+  "aws",
+  "trainium",
+  "llm"
+ ],
+ "slides": [
+  {
+   "layout": "hook",
+   "motif": "glyph",
+   "glyph": "4→3",
+   "kicker": "Quantization · Trainium4",
+   "headline": "4-bit AI usually delivers ==3 bits.==",
+   "sub": "How AWS says Trainium4 gets 98% of the 4 bits back.",
+   "chips": [
+    "Quantization",
+    "CPTC"
+   ]
+  },
+  {
+   "layout": "text",
+   "title": "Why everyone wants ==4-bit weights==",
+   "paragraphs": [
+    "4-bit weights are **a quarter as much data** to move as bf16. Tokens get cheaper and faster.",
+    "The catch: today's 4-bit formats deliver only about **three bits** of effective precision. That can hurt model quality."
+   ],
+   "callout": "Fewer bits moved, ==fewer bits kept.=="
+  },
+  {
+   "layout": "text",
+   "title": "4 bits means ==16 buckets==",
+   "paragraphs": [
+    "Four bits can represent only **16 values**. Quantization splits the range into 16 intervals and rounds everything in one interval to a single value.",
+    "**Effective precision** = how many of the four bits carry useful information, as a percentage."
+   ],
+   "callout": "Like cutting an image to ==fewer colours.=="
+  },
+  {
+   "layout": "timeline",
+   "title": "Match the grid to the ==data==",
+   "pill": "Pairs of weights form a round cloud",
+   "pill_label": "AWS's example:",
+   "steps": [
+    {
+     "label": "Uniform",
+     "title": "square grid, round data",
+     "result": "78% effective precision"
+    },
+    {
+     "label": "Nonuniform",
+     "title": "finer cells at the centre",
+     "result": "84%"
+    },
+    {
+     "label": "CPTC",
+     "title": "256 numbers together",
+     "result": "98% at 4 bits"
+    }
+   ],
+   "foot": "Spend ==fewer bits== on rare tail values."
+  },
+  {
+   "layout": "cards",
+   "style": "grid",
+   "title": "What ==CPTC== is",
+   "cards": [
+    {
+     "title": "Name",
+     "text": "Computed-permutation trellis coding, built into Trainium4."
+    },
+    {
+     "title": "Joint",
+     "text": "Quantizes up to 256 numbers at once."
+    },
+    {
+     "title": "Flexible",
+     "text": "Any data type from 1 to 6 bits."
+    },
+    {
+     "title": "In hardware",
+     "text": "Dequantization with near-zero overhead."
+    }
+   ],
+   "foot": "Other chips spend cycles doing ==microscaling in software.=="
+  },
+  {
+   "layout": "comparison",
+   "title": "Your ==choice== at serve time",
+   "label_width": 190,
+   "columns": [
+    "Typical 4-bit",
+    "Trainium4 + CPTC"
+   ],
+   "highlight": 1,
+   "rows": [
+    {
+     "label": "4-bit gives",
+     "values": [
+      "about 3 bits",
+      "nearly all 4 (98%)"
+     ]
+    },
+    {
+     "label": "Option A",
+     "values": [
+      "–",
+      "higher quality at 4 bits"
+     ]
+    },
+    {
+     "label": "Option B",
+     "values": [
+      "–",
+      "3 bits: cheaper, faster tokens"
+     ]
+    }
+   ],
+   "foot": "Option B keeps quality ==similar to today's 4-bit.=="
+  },
+  {
+   "layout": "text",
+   "title": "The ==KV cache== shrinks too",
+   "paragraphs": [
+    "The KV cache is the model's working memory of the conversation. In AWS's testing, CPTC compressed it **3.5x** with practically no quality impact.",
+    "Longer contexts in the same memory, or lower cost per request."
+   ],
+   "callout": "AWS says better than ==any other== KV cache method it found."
+  },
+  {
+   "layout": "pitfalls",
+   "title": "Read the ==fine print==",
+   "cards": [
+    {
+     "title": "Not here yet",
+     "text": "Trainium4 is due in the second half of next year."
+    },
+    {
+     "title": "AWS's numbers",
+     "text": "78%, 84%, 98% and 3.5x come from AWS's own post and testing."
+    },
+    {
+     "title": "One example",
+     "text": "The 78% and 84% scores are for AWS's pairs-of-weights illustration."
+    }
+   ]
+  },
+  {
+   "layout": "recap",
+   "kicker": "My take",
+   "lhs": "Better 4-bit",
+   "terms": [
+    "16 buckets",
+    "match the data",
+    "quantize together",
+    "98% effective"
+   ],
+   "cta": [
+    "Quantization is geometry, not just fewer bits. Save this.",
+    "Source: Amazon Science, AWS Trainium4 delivers the full value of 4-bit AI (R. Diamant, 3 Dec 2026)"
+   ]
+  }
+ ],
+ "handle": "@shivanshu_builds",
+ "theme": "paper-light",
+ "slug": "2026-12-10-trainium4-4bit-cptc-quantization"
+}

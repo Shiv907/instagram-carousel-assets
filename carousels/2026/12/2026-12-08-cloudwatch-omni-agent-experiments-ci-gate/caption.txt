@@ -1,0 +1,27 @@
+Your agent passed yesterday. Did it pass after today's prompt change? 🧪
+
+Amazon CloudWatch Omni now has agent experiments (AWS What's New, 1 Dec 2026). You test a new agent version against your datasets, score every test case with your evaluators, and get a pass or fail verdict before release.
+
+How it works:
+- a run tests ONE agent version on ONE dataset version
+- every case is scored by the evaluators you declare
+- a rule turns the scores into Passed or Failed
+- a control run (usually the last passing run) is paired case by case, so you see regressed and fixed cases
+- the command's exit code is the verdict, so a failed run fails your pipeline step
+
+It gates agents on Amazon Bedrock AgentCore Runtime or any HTTPS endpoint.
+
+Fine print from the docs:
+- a run with no rule has no verdict and exits 0, so it always "passes"
+- judge models score the same answer differently each time, so allow a small drop vs the control run and keep a passRate floor
+- your agent must set session.id on its spans, otherwise every case ends as Not scored
+
+My take: treat prompt and model changes like code changes. If CI cannot fail on them, you are shipping on vibes.
+
+Save this for your next agent release 🔖 Do you gate agent changes in CI today? Tell me below.
+
+Follow @shivanshu_builds for AI engineering on AWS, explained properly.
+
+Sources: aws.amazon.com/about-aws/whats-new/2026/12/cloudwatch-omni-agent-observability-v2/ and docs.aws.amazon.com/AmazonCloudWatch/latest/monitoring/omni-agents-experiments.html
+
+#aiagents #aws #cloudwatch #llmevals #devops

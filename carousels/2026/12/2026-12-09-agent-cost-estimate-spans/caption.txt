@@ -1,0 +1,28 @@
+Your agent cost dashboard is an estimate. Do you know what it counts? 💸
+
+On 1 Dec 2026 AWS added agent cost visibility in preview (AWS What's New): near-real-time cost estimates across agents, sessions and accounts.
+
+What shipped:
+- AgentCore Observability cost visibility: estimated cost by session, trace and span, split by model inference, compute, memory, gateway and tools
+- CloudWatch alarms on cost thresholds
+- AWS Agent Registry: one view of agent cost and usage across accounts, for agents on AgentCore Runtime
+- AgentCore Evaluations prices cut 10x for built-in evaluators and 3x for custom ones
+
+The fine print in the CloudWatch Omni agent cost docs:
+- every figure is an estimate at list price, not your AWS bill
+- cost is summed from spans that reach CloudWatch, so a dropped span (sampling) adds no cost
+- two libraries recording the same model call as CLIENT spans count it twice
+- a model with no list price shows "No estimate", never $0
+- usage from before cost recording began adds nothing
+
+Preview in US West (Oregon), US East (N. Virginia) and US East (Ohio).
+
+My take: an agent cost number is only as complete as your traces. Check the spans before you trust the total.
+
+Save this for your next cost review 🔖 Which agent surprised you most on cost? Tell me below.
+
+Follow @shivanshu_builds for AI engineering on AWS, explained properly.
+
+Sources: aws.amazon.com/about-aws/whats-new/2026/12/agentcore-agent-fleet-cost-visibility/ and docs.aws.amazon.com/AmazonCloudWatch/latest/monitoring/omni-agent-cost.html
+
+#aiagents #aws #finops #agentcore #observability
