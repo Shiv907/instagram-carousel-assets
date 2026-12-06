@@ -1,0 +1,188 @@
+{
+ "title": "Aurora PostgreSQL database branching (preview)",
+ "handle": "@shivanshu_builds",
+ "theme": "paper-light",
+ "tag": "Aurora preview",
+ "slug": "2026-12-08-aurora-postgresql-branching-agents",
+ "hashtags": [
+  "aiagents",
+  "aws",
+  "aurora",
+  "postgresql",
+  "devops"
+ ],
+ "caption": "Your coding agent just wrote a migration. Where does it test it? 🧪\n\nNot on prod. Not on the one shared staging DB. AWS announced database branching for Amazon Aurora PostgreSQL, in PREVIEW (AWS What's New, 2 Dec 2026). Every developer, AI coding agent and pull request can get its own isolated branch of the production database.\n\nHow a branch works:\n- copy-on-write storage: it shares the parent's data pages and stores only what changes\n- its own serverless compute that scales to zero when idle, plus its own read/write endpoint\n- a required TTL (1 hour to 90 days), then Aurora deletes it\n- inherits the parent's encryption, IAM controls, database users and roles, and dynamic data masking policies\n\nCreate one with aws rds create-branch, the console, SDKs or the AWS MCP Server. In CI, a pull request can create a branch (API, CLI or EventBridge). If tests fail, you discard it. If they pass, the pipeline applies the migration to production with a tool like Liquibase or Flyway.\n\nPREVIEW only: Aurora PostgreSQL 17 and higher, in US East (Ohio), Europe (Frankfurt) and Asia Pacific (Mumbai). AWS says behavior and limits may change and doesn't recommend it for production workloads.\n\nPricing: no additional charge for branching. You pay for the serverless compute your branches use and the data changed in them, at existing Aurora serverless rates.\n\nLimits: up to 50 branches per cluster (10 on the AWS Free Tier). No Multi-AZ, no automated backups, no SLA. Not for load testing.\n\nMy take: I'd rather an agent break a branch than a table. First thing I'd set up is IAM: an owner tag on every branch, so an agent only reaches its own.\n\nSave this for your next migration review 🔖 Would you let an agent touch a branch of prod data? Tell me below.\n\nFollow @shivanshu_builds for AI engineering on AWS, explained properly.\n\nSources: aws.amazon.com/about-aws/whats-new/2026/12/aurora-postgresql-branching-preview/ and docs.aws.amazon.com/AmazonRDS/latest/AuroraUserGuide/aurora-branching.html",
+ "slides": [
+  {
+   "layout": "hook",
+   "motif": "nodes",
+   "glyph": "branch",
+   "kicker": "Aurora PostgreSQL · PREVIEW",
+   "headline": "Let your agent touch prod data. ==Not prod.==",
+   "sub": "Every agent and pull request gets its own isolated branch.",
+   "chips": [
+    "PREVIEW",
+    "PostgreSQL 17+"
+   ]
+  },
+  {
+   "layout": "flow",
+   "title": "Stop queuing for ==one staging DB==",
+   "body": "AI agents raise the pace of schema changes. A shared staging database becomes the bottleneck.",
+   "lanes": [
+    {
+     "label": "Shared",
+     "steps": [
+      "agents",
+      "one staging",
+      "queue"
+     ],
+     "end": "stop"
+    },
+    {
+     "label": "Branch",
+     "steps": [
+      "PR opens",
+      "own branch",
+      "test"
+     ],
+     "end": "stop",
+     "highlight": true
+    }
+   ],
+   "after": "Tests pass: ==apply to prod==. Tests fail: ==discard the branch==."
+  },
+  {
+   "layout": "flow",
+   "title": "What a branch ==actually is==",
+   "nodes": [
+    {
+     "label": "Parent cluster",
+     "sub": "your production data",
+     "edge": "branch"
+    },
+    {
+     "label": "Copy-on-write branch",
+     "sub": "shares data pages, stores only changes",
+     "highlight": true,
+     "edge": "runs on"
+    },
+    {
+     "label": "Own serverless compute",
+     "sub": "own endpoint, scales to zero, TTL deletes it"
+    }
+   ],
+   "foot": "No extra charge for branching. Pay for ==compute and changed data==."
+  },
+  {
+   "layout": "code",
+   "title": "One command per ==pull request==",
+   "filename": "branch.sh",
+   "language": "bash",
+   "code": "aws rds create-branch \\\n  --branch-name pr-142 \\\n  --source-db-cluster-identifier my-prod-cluster \\\n  --ttl-seconds 3600 \\\n  --scaling-configuration MaxCapacity=4\n\naws rds delete-branch --branch-arn <branch-arn>",
+   "foot": "Every branch expires: 1 hour to 90 days, ==default 24 hours==."
+  },
+  {
+   "layout": "cards",
+   "style": "grid",
+   "title": "Branches inherit the ==guardrails==",
+   "cards": [
+    {
+     "title": "Encryption",
+     "text": "At rest and in transit."
+    },
+    {
+     "title": "IAM controls",
+     "text": "The access boundaries admins already set."
+    },
+    {
+     "title": "Users and roles",
+     "text": "The parent's database users and roles."
+    },
+    {
+     "title": "Data masking",
+     "text": "Dynamic masking policies stay enforced."
+    }
+   ]
+  },
+  {
+   "layout": "code",
+   "title": "One owner tag per ==branch==",
+   "filename": "policy.json",
+   "language": "json",
+   "code": "{\n  \"Effect\": \"Allow\",\n  \"Action\": \"rds:CreateBranch\",\n  \"Resource\": \"arn:aws:rds:*:123456789012:branch:*\",\n  \"Condition\": { \"StringEquals\": {\n    \"aws:RequestTag/branch-owner\": \"${aws:userid}\",\n    \"aws:ResourceTag/branch-owner\": \"${aws:userid}\"\n  }}\n}",
+   "foot": "Trimmed from AWS's example. ==rds-db:connect== is allowed only on branches you own."
+  },
+  {
+   "layout": "comparison",
+   "title": "Branch, ==Blue/Green== or clone?",
+   "label_width": 150,
+   "columns": [
+    "Branches",
+    "Blue/Green",
+    "Clones"
+   ],
+   "highlight": 0,
+   "rows": [
+    {
+     "label": "Purpose",
+     "values": [
+      "test app and schema changes",
+      "stage prod changes",
+      "long-lived dev or analytics"
+     ]
+    },
+    {
+     "label": "Lifetime",
+     "values": [
+      "short, TTL required",
+      "temporary, then switch",
+      "long, you delete it"
+     ]
+    },
+    {
+     "label": "Compute",
+     "values": [
+      "serverless only",
+      "mirrors production",
+      "provisioned, replicas"
+     ]
+    }
+   ],
+   "foot": "Branches are for ==many short-lived, parallel== tests."
+  },
+  {
+   "layout": "pitfalls",
+   "title": "Before you ==rely on it==",
+   "cards": [
+    {
+     "title": "Preview",
+     "text": "PostgreSQL 17+ in Ohio, Frankfurt, Mumbai only. Subject to change."
+    },
+    {
+     "title": "Not production",
+     "text": "One instance. No Multi-AZ, backups or SLA. No load testing."
+    },
+    {
+     "title": "Quotas",
+     "text": "50 branches per cluster (10 on Free Tier). Settings fixed after create."
+    }
+   ]
+  },
+  {
+   "layout": "recap",
+   "kicker": "My take",
+   "lhs": "Agent + branch",
+   "terms": [
+    "own branch per PR",
+    "copy-on-write + TTL",
+    "inherits IAM + masking",
+    "PREVIEW"
+   ],
+   "cta": [
+    "Give your agent a branch, not prod. Save this.",
+    "Sources: AWS What's New, 2 Dec 2026 (Aurora PostgreSQL branching, preview); Aurora User Guide; AWS CLI create-branch"
+   ]
+  }
+ ]
+}
