@@ -1,0 +1,27 @@
+Let your agent touch prod data. Just not prod. 🧪
+
+Your coding agent just wrote a migration. Where does it test it? Not on prod. Not on the one shared staging DB either. AWS announced database branching for Amazon Aurora PostgreSQL, in PREVIEW (AWS What's New, 2 Dec 2026). Every developer, AI coding agent and pull request can get its own isolated branch of the production database.
+
+How a branch works:
+- copy-on-write storage: it shares the parent's data pages and stores only what changes
+- its own serverless compute that scales to zero when idle, plus its own read/write endpoint
+- a required TTL (1 hour to 90 days), then Aurora deletes it
+- inherits the parent's encryption, IAM controls, database users and roles, and dynamic data masking policies
+
+Create one with aws rds create-branch, the console, SDKs or the AWS MCP Server. In CI, a pull request can create a branch (API, CLI or EventBridge). If tests fail, you discard it. If they pass, the pipeline applies the migration to production with a tool like Liquibase or Flyway.
+
+PREVIEW only: Aurora PostgreSQL 17 and higher, in US East (Ohio), Europe (Frankfurt) and Asia Pacific (Mumbai). AWS says behavior and limits may change and doesn't recommend it for production workloads.
+
+Pricing: no additional charge for branching. You pay for the serverless compute your branches use and the data changed in them, at existing Aurora serverless rates.
+
+Limits: up to 50 branches per cluster (10 on the AWS Free Tier). No Multi-AZ, no automated backups, no SLA. Not for load testing.
+
+Honestly, I'd rather an agent break a branch than a table. The first thing I'd set up is IAM: an owner tag on every branch, so an agent only reaches its own.
+
+Save this for your next migration review 🔖 Would you let an agent touch a branch of prod data? Tell me below.
+
+Follow @shivanshu_builds for AI engineering on AWS, explained properly.
+
+Sources: aws.amazon.com/about-aws/whats-new/2026/12/aurora-postgresql-branching-preview/ and docs.aws.amazon.com/AmazonRDS/latest/AuroraUserGuide/aurora-branching.html
+
+#aiagents #aws #aurora #postgresql #devops
