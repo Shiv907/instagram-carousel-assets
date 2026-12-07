@@ -1,0 +1,171 @@
+{
+ "title": "Toward sample-efficient agentic post-training: 7 credit-assignment methods",
+ "handle": "@shivanshu_builds",
+ "theme": "paper-light",
+ "tag": "Amazon Science",
+ "slug": "2026-12-10-agentic-post-training-credit-assignment",
+ "hashtags": [
+  "machinelearning",
+  "reinforcementlearning",
+  "llm",
+  "aiagents",
+  "amazonscience"
+ ],
+ "caption": "Your agent passed the tests. Which of its steps actually earned that? 🎯\n\nThat's the credit assignment problem, the core limitation of GRPO-style RL for agents. The task is scored only at the end, so with GRPO the search that found the bug and the edit that broke the build get the same credit. Getting finer credit usually means more rollouts, which is expensive.\n\nAmazon scientists Vijay Lingam and Aditya Golatkar summarize seven recent papers that pull more signal from rollouts you already have (Amazon Science, 30 Nov 2026). One running example: nth_prime(n) returning primes[n] instead of primes[n-1].\n\nThe seven methods:\n1. SALT: a trajectory graph merges equivalent steps across attempts and averages their advantage, so shared steps cancel and differing edits keep their credit\n2. MURPHY: a revision's score flows back to the earlier attempt that timed out but found the right primes\n3. RAD: uses per-token gradients to keep teacher advice that helps reward and suppress or reverse advice that hurts\n4. Projected distillation: when every attempt fails, train only on a small verified edit near your own code\n5. PINT: moves a privileged hint from the teacher's context into a temporary teacher's weights\n6. AHEAD: test feedback (\"expected 2, got 3\") sharpens the penalty at the exact step that went wrong\n7. ExecTune: when the agent's weights are frozen, train a small guide model to advise it\n\nThe honest caveat from the post: every method spends a different budget (environment interactions, tokens, teacher calls, updates, wall-clock time), so accuracy gains have to be weighed against cost.\n\nMy take: if you're post-training agents, step-level credit is where the next gains are. SALT is the one I'd try first, since it works on the rollouts you already have.\n\nSave this for your next RL fine-tuning run 🔖 Which would you try first? Tell me below.\n\nFollow @shivanshu_builds for AI engineering, explained properly.\n\nSource: amazon.science/blog/toward-sample-efficient-agentic-post-training",
+ "slides": [
+  {
+   "layout": "hook",
+   "motif": "nodes",
+   "glyph": "credit",
+   "kicker": "Agentic post-training · Amazon Science",
+   "headline": "One final reward. ==Seven ways== to split it.",
+   "sub": "Turning a sparse pass/fail into step-level training signal, from rollouts you already have.",
+   "chips": [
+    "RL",
+    "distillation"
+   ]
+  },
+  {
+   "layout": "flow",
+   "title": "The ==credit problem==",
+   "body": "The task is scored only at the end. With GRPO, the search that found the bug and the edit that broke the build get the same credit.",
+   "lanes": [
+    {
+     "label": "Whole run",
+     "steps": [
+      "every token",
+      "same credit"
+     ],
+     "end": "stop"
+    },
+    {
+     "label": "Per step",
+     "steps": [
+      "fix +",
+      "undone edit −",
+      "routine low"
+     ],
+     "end": "stop",
+     "highlight": true
+    }
+   ],
+   "after": "More rollouts are expensive. Learn more from the ==ones you have==."
+  },
+  {
+   "layout": "code",
+   "title": "The running ==example==",
+   "filename": "nth_prime task",
+   "language": "python",
+   "badge": "",
+   "code": "# task: nth_prime(n), n counts from 1,\n# within a time limit\n# helper fills primes[] with a sieve;\n# the first prime sits at primes[0]\n\nreturn primes[n]      # off by one: fails\nreturn primes[n - 1]  # the one-line fix",
+   "highlight": [
+    6,
+    7
+   ],
+   "foot": "All seven methods are shown on ==this one bug==.",
+   "font_size": 34
+  },
+  {
+   "layout": "cards",
+   "style": "stack",
+   "kicker": "Lesson 1 · bad steps, good steps",
+   "title": "Credit ==per step==",
+   "cards": [
+    {
+     "title": "SALT",
+     "text": "merges equivalent steps (state, action, result) across attempts. Each gets the average advantage; shared steps cancel."
+    },
+    {
+     "title": "MURPHY",
+     "text": "a timed-out version found the right primes. Revision scores pass credit back."
+    }
+   ],
+   "foot": "GRPO rewards ==reading the spec== in one attempt, penalizes it in another."
+  },
+  {
+   "layout": "cards",
+   "style": "stack",
+   "kicker": "Lessons 2-3",
+   "title": "Advice that ==points to reward==",
+   "cards": [
+    {
+     "title": "RAD",
+     "text": "per-token gradients estimate each teacher signal's effect on reward. Keeps `n - 1`, reverses the push to drop the sieve."
+    },
+    {
+     "title": "Projected distillation",
+     "text": "all attempts fail? Train only on a small verified edit to your own code."
+    }
+   ],
+   "foot": "A distant reference ==erodes skills== it already has."
+  },
+  {
+   "layout": "cards",
+   "style": "stack",
+   "kicker": "Lesson 4 · hindsight",
+   "title": "Let the model ==teach itself==",
+   "cards": [
+    {
+     "title": "PINT",
+     "text": "moves a hint (\"first prime is at index zero\") out of the teacher's context, into a temporary teacher's weights."
+    },
+    {
+     "title": "AHEAD",
+     "text": "rollout results reweight the teacher's per-step advantages. \"expected 2, got 3\" sharpens the penalty at `primes[n]`."
+    }
+   ],
+   "foot": "Hints only in context invite ==spurious patterns==."
+  },
+  {
+   "layout": "flow",
+   "kicker": "Lesson 5 · frozen model",
+   "title": "Train the ==advisor== instead",
+   "nodes": [
+    {
+     "label": "Stronger teacher",
+     "sub": "writes strategies",
+     "edge": "kept only if the agent succeeds"
+    },
+    {
+     "label": "Small guide model",
+     "sub": "fine-tuned, then RL",
+     "highlight": true,
+     "edge": "suggests a strategy"
+    },
+    {
+     "label": "Black-box agent",
+     "sub": "weights never change"
+    }
+   ],
+   "foot": "ExecTune: rewards come from the ==agent's own execution==.",
+   "body": "Guide’s tip: “Generate primes efficiently, select index n-1, and check the boundary case.”"
+  },
+  {
+   "layout": "checklist",
+   "tone": "warn",
+   "title": "Signal isn't ==free==",
+   "items": [
+    "Budget depends on the method: env interactions, tokens, teacher calls, updates, wall-clock",
+    "Reusing rollouts and generating revisions cost differently",
+    "Weigh accuracy gains against implementation cost",
+    "Long tasks: an action may pay off dozens of tool calls later"
+   ]
+  },
+  {
+   "layout": "recap",
+   "kicker": "TL;DR",
+   "lhs": "Dense signal",
+   "terms": [
+    "shared steps",
+    "revisions",
+    "teacher tokens",
+    "edits + hindsight",
+    "a guide model"
+   ],
+   "cta": [
+    "The final verdict may be sparse. The experience that produced it isn’t.",
+    "Closing line, Amazon Science blog, 30 Nov 2026"
+   ]
+  }
+ ]
+}

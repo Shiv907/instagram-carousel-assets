@@ -1,0 +1,26 @@
+Your agent passed the tests. Which of its steps actually earned that? 🎯
+
+That's the credit assignment problem, the core limitation of GRPO-style RL for agents. The task is scored only at the end, so with GRPO the search that found the bug and the edit that broke the build get the same credit. Getting finer credit usually means more rollouts, which is expensive.
+
+Amazon scientists Vijay Lingam and Aditya Golatkar summarize seven recent papers that pull more signal from rollouts you already have (Amazon Science, 30 Nov 2026). One running example: nth_prime(n) returning primes[n] instead of primes[n-1].
+
+The seven methods:
+1. SALT: a trajectory graph merges equivalent steps across attempts and averages their advantage, so shared steps cancel and differing edits keep their credit
+2. MURPHY: a revision's score flows back to the earlier attempt that timed out but found the right primes
+3. RAD: uses per-token gradients to keep teacher advice that helps reward and suppress or reverse advice that hurts
+4. Projected distillation: when every attempt fails, train only on a small verified edit near your own code
+5. PINT: moves a privileged hint from the teacher's context into a temporary teacher's weights
+6. AHEAD: test feedback ("expected 2, got 3") sharpens the penalty at the exact step that went wrong
+7. ExecTune: when the agent's weights are frozen, train a small guide model to advise it
+
+The honest caveat from the post: every method spends a different budget (environment interactions, tokens, teacher calls, updates, wall-clock time), so accuracy gains have to be weighed against cost.
+
+My take: if you're post-training agents, step-level credit is where the next gains are. SALT is the one I'd try first, since it works on the rollouts you already have.
+
+Save this for your next RL fine-tuning run 🔖 Which would you try first? Tell me below.
+
+Follow @shivanshu_builds for AI engineering, explained properly.
+
+Source: amazon.science/blog/toward-sample-efficient-agentic-post-training
+
+#machinelearning #reinforcementlearning #llm #aiagents #amazonscience
