@@ -1,0 +1,155 @@
+{
+ "title": "AWS Credential Daemon (credsd), AWS CLI preview",
+ "handle": "@shivanshu_builds",
+ "theme": "paper-light",
+ "tag": "AWS CLI preview",
+ "slug": "2026-12-09-aws-credential-daemon-credsd",
+ "hashtags": [
+  "aws",
+  "awssecurity",
+  "aiagents",
+  "devsecops",
+  "cloudsecurity"
+ ],
+ "caption": "Your coding agent runs as you. So it can read everything in ~/.aws/ 🔐\n\nAWS released AWS Credential Daemon (credsd) as open source, with integration in the AWS CLI in PREVIEW (AWS Security Blog, 4 Dec 2026). The idea: no plaintext long-lived credentials on your laptop.\n\nWhy ~/.aws/ breaks with local agents:\n- file permissions can't tell you from an agent running under your uid\n- prompt injection can trick an agent into misusing or leaking keys\n- one copied session file is replayable cloud access\n\nHow credsd works:\n- aws login stays the same. The CLI asks once whether to seal the profile in credsd\n- secrets are encrypted under a key held by the data protection keychain (macOS) or a TPM 2.0 (Linux)\n- the daemon vends short-lived sessions on demand, never long-term credentials\n- every request is logged locally with the caller's uid, process ID and executable path\n\nStatic IAM keys? Seal them with creds bootstrap, then rotate the key in IAM, because old copies in backups still work.\n\nFor agents, pair it with Strands Box: the egress gateway gets a session from credsd and SigV4-signs requests as they leave the sandbox. The agent only sees placeholder keys. GitHub tokens work the same way.\n\nTwo guardrails AWS recommends: a dedicated IAM role for the agent, plus an inline scope-down via sts:GetScopedCredentials at issuance (my Nov 24 carousel covers that API).\n\nPREVIEW notes: AWS CLI integration on macOS and Linux. AWS SDKs need a credential_process profile for now. aws sso login is coming soon. No TPM? Install fails instead of downgrading.\n\nMy take: sealing keys is step one. An agent running as you can still ask for a session, so the sandbox and the scoped agent role are what actually bound it.\n\nSave this before you hand your laptop to an agent 🔖 Where do your AWS keys live today: ~/.aws/, env vars, or SSO? Tell me below.\n\nFollow @shivanshu_builds for AI engineering on AWS, explained properly.\n\nSource: aws.amazon.com/blogs/security/introducing-aws-credential-daemon/",
+ "slides": [
+  {
+   "layout": "hook",
+   "motif": "terminal",
+   "glyph": "creds",
+   "kicker": "AWS Credential Daemon · CLI PREVIEW",
+   "headline": "Your coding agent can read ==~/.aws/==",
+   "sub": "credsd moves those keys off disk, into your machine's secure hardware.",
+   "chips": [
+    "CLI PREVIEW",
+    "open source"
+   ]
+  },
+  {
+   "layout": "cards",
+   "style": "stack",
+   "title": "Plaintext vs ==local agents==",
+   "cards": [
+    {
+     "title": "Ambient authority",
+     "text": "an agent under your uid inherits your full access, incl. sign-ins of up to 90 days."
+    },
+    {
+     "title": "Prompt injection",
+     "text": "untrusted input tricks it into misusing or leaking keys."
+    },
+    {
+     "title": "Portable files",
+     "text": "one copied `~/.aws/` file = replayable access."
+    }
+   ],
+   "foot": "File permissions can't tell ==you== from your agent."
+  },
+  {
+   "layout": "flow",
+   "title": "How ==credsd== works",
+   "nodes": [
+    {
+     "label": "aws login",
+     "sub": "same command, asked once to seal",
+     "edge": "seal"
+    },
+    {
+     "label": "credsd",
+     "sub": "keychain (macOS) or TPM 2.0 (Linux)",
+     "highlight": true,
+     "edge": "vend"
+    },
+    {
+     "label": "Short-lived session",
+     "sub": "to the AWS CLI, on demand"
+    }
+   ],
+   "foot": "You always get back a ==session==, never long-term keys.",
+   "body": "Long-lived secrets are encrypted under a hardware-held key. A copied file is ==no longer a credential==."
+  },
+  {
+   "layout": "code",
+   "title": "Two commands to ==seal a profile==",
+   "filename": "terminal",
+   "language": "bash",
+   "badge": "",
+   "code": "$ aws configure credential-daemon install\n\n$ aws login --profile dev\nStore this profile's session there\ninstead of in ~/.aws? [Y/n] y\n\n# ~/.aws/config keeps only (not secret):\ncredential_storage = daemon\ncredential_daemon = <name>",
+   "foot": "The plaintext file in ==~/.aws/login/cache/== is deleted."
+  },
+  {
+   "layout": "code",
+   "title": "Already have ==static keys?==",
+   "filename": "terminal",
+   "language": "bash",
+   "badge": "",
+   "code": "$ creds bootstrap --credential ci aws-iam-user \\\n    --access-key-id AKIAIOSFODNN7EXAMPLE \\\n    --region us-east-1\n# prompts for the secret, seals it,\n# vends STS GetSessionToken creds on demand\n\n# then: point the ci profile at the daemon\n# (credential_process in ~/.aws/config) and\n# delete the entry in ~/.aws/credentials\n\n# coming soon:\n$ aws configure migrate-credentials --all --dry-run",
+   "foot": "Then ==rotate the key== in IAM: old copies in backups still work."
+  },
+  {
+   "layout": "code",
+   "title": "Agents never ==see the key==",
+   "filename": "box.toml",
+   "language": "toml",
+   "badge": "",
+   "code": "# creds bootstrap --credential oncall \\\n#   aws-idc-sso ... --identity-type agent\n\n[egress.aws]\ndestinations = [\"*.amazonaws.com\"]\nsecret.ref = \"credsd://oncall\"\n\n[egress.github]\ndestinations = [\"github.com\"]\nsecret.ref = \"credsd://github\"\nsecret.type = \"token\"\nsecret.placement = \"header\"\nsecret.inject = \"always\"",
+   "foot": "Strands Box signs AWS calls and injects tokens at egress. Inside: ==placeholder keys==."
+  },
+  {
+   "layout": "flow",
+   "title": "Two ==independent guardrails==",
+   "nodes": [
+    {
+     "label": "Dedicated agent role",
+     "sub": "scoped to agent tasks",
+     "edge": "issue"
+    },
+    {
+     "label": "GetScopedCredentials",
+     "sub": "scope-down applied by AWS at issuance",
+     "highlight": true,
+     "edge": "returns"
+    },
+    {
+     "label": "Session for this run",
+     "sub": "narrower than the role, can't be widened"
+    }
+   ],
+   "foot": "Deep dive: my ==Nov 24== carousel."
+  },
+  {
+   "layout": "pitfalls",
+   "title": "Before you ==roll it out==",
+   "cards": [
+    {
+     "title": "Leftover keys",
+     "text": "SDKs resolve `~/.aws/credentials` and shell exports first. Remove them."
+    },
+    {
+     "title": "No TPM",
+     "text": "install fails. File backend needs full-disk encryption: an exception."
+    },
+    {
+     "title": "Preview",
+     "text": "CLI on macOS and Linux. SDKs use a `credential_process` profile."
+    }
+   ],
+   "foot": "Local audit log stays on host. ==Agent role== for CloudTrail."
+  },
+  {
+   "layout": "recap",
+   "kicker": "My take",
+   "lhs": "credsd",
+   "terms": [
+    "no plaintext keys on disk",
+    "sessions on demand",
+    "agent sees placeholders",
+    "CLI PREVIEW"
+   ],
+   "cta": [
+    "Seal your keys before your agent finds them. Save this.",
+    "Source: AWS Security Blog, 4 Dec 2026, Introducing AWS Credential Daemon"
+   ]
+  }
+ ]
+}

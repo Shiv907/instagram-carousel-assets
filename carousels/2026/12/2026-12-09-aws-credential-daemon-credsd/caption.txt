@@ -1,0 +1,32 @@
+Your coding agent runs as you. So it can read everything in ~/.aws/ 🔐
+
+AWS released AWS Credential Daemon (credsd) as open source, with integration in the AWS CLI in PREVIEW (AWS Security Blog, 4 Dec 2026). The idea: no plaintext long-lived credentials on your laptop.
+
+Why ~/.aws/ breaks with local agents:
+- file permissions can't tell you from an agent running under your uid
+- prompt injection can trick an agent into misusing or leaking keys
+- one copied session file is replayable cloud access
+
+How credsd works:
+- aws login stays the same. The CLI asks once whether to seal the profile in credsd
+- secrets are encrypted under a key held by the data protection keychain (macOS) or a TPM 2.0 (Linux)
+- the daemon vends short-lived sessions on demand, never long-term credentials
+- every request is logged locally with the caller's uid, process ID and executable path
+
+Static IAM keys? Seal them with creds bootstrap, then rotate the key in IAM, because old copies in backups still work.
+
+For agents, pair it with Strands Box: the egress gateway gets a session from credsd and SigV4-signs requests as they leave the sandbox. The agent only sees placeholder keys. GitHub tokens work the same way.
+
+Two guardrails AWS recommends: a dedicated IAM role for the agent, plus an inline scope-down via sts:GetScopedCredentials at issuance (my Nov 24 carousel covers that API).
+
+PREVIEW notes: AWS CLI integration on macOS and Linux. AWS SDKs need a credential_process profile for now. aws sso login is coming soon. No TPM? Install fails instead of downgrading.
+
+My take: sealing keys is step one. An agent running as you can still ask for a session, so the sandbox and the scoped agent role are what actually bound it.
+
+Save this before you hand your laptop to an agent 🔖 Where do your AWS keys live today: ~/.aws/, env vars, or SSO? Tell me below.
+
+Follow @shivanshu_builds for AI engineering on AWS, explained properly.
+
+Source: aws.amazon.com/blogs/security/introducing-aws-credential-daemon/
+
+#aws #awssecurity #aiagents #devsecops #cloudsecurity
