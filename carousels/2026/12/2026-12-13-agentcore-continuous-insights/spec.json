@@ -1,0 +1,217 @@
+{
+ "title": "AgentCore continuous insights",
+ "handle": "@shivanshu_builds",
+ "theme": "paper-light",
+ "tag": "AgentCore",
+ "slug": "2026-12-13-agentcore-continuous-insights",
+ "hashtags": [
+  "aiagents",
+  "agenticai",
+  "bedrockagentcore",
+  "aws",
+  "llmops"
+ ],
+ "caption": "Your agent keeps failing the same way. Why does every report call it something new? 🔁\n\nOn 10 Dec 2026 AWS announced continuous insights, a new capability in Amazon Bedrock AgentCore optimization.\n\nThe problem with batch insights: each batch is analyzed independently. Names, IDs and groupings can change between runs, so you match insights across batches by hand to see if a problem is recurring, improving or getting worse.\n\nContinuous insights keeps one catalog instead. It runs in the background on sessions scored by the built-in Failure Analysis evaluator. You don't schedule or rerun it.\n- start: groups failures by what went wrong, not the wording. Each insight gets a permanent ID, name, description, root causes with fixes and sample sessions\n- match: a new failure that fits an existing insight is added to it\n- wait: a poor fit isn't forced in. It waits in a pool of unassigned failures\n- discover: when similar unassigned failures recur across sessions, it checks existing insights first, then creates a new one with its own ID.\n- track: affected sessions, last seen, samples\n\nSetup: add the Failure Analysis evaluator to online evaluation and enable the Agent Insight Store once per account and Region. No additional charge for insights at launch; the evaluations are billed as usage.\n\nAWS's test, an insurance claims agent, same 100 claims before and after fixes: affected sessions across seven insights fell from 73 to 19 (74%). One insight grew: Premature Decision Submission gained 17, because the fix added a REFER decision. It kept its ID, so you can follow it. One agent: yours will differ.\n\nMy take: the useful part isn't the clustering, it's the stable ID. A failure you can follow across releases can go on a release checklist.\n\nSave this for your next release 🔖 Do you track failure types across releases? Tell me below.\n\nFollow @shivanshu_builds for AI engineering on AWS, explained properly.\n\nSources: aws.amazon.com/blogs/machine-learning/track-agent-failures-with-continuous-insights-in-amazon-bedrock-agentcore/",
+ "slides": [
+  {
+   "layout": "hook",
+   "motif": "nodes",
+   "glyph": "ID",
+   "kicker": "AgentCore optimization · announced 10 Dec 2026",
+   "headline": "Your agent's failures keep ==changing names.==",
+   "sub": "Continuous insights keeps one catalog, so you can track each failure.",
+   "chips": [
+    "AgentCore",
+    "Failure Analysis"
+   ]
+  },
+  {
+   "layout": "flow",
+   "title": "Same failure. ==New name== every run.",
+   "body": "Batch insights analyze each batch on its own, so names, IDs and groupings can change between runs.",
+   "lanes": [
+    {
+     "label": "Batch",
+     "steps": [
+      "name A",
+      "name B",
+      "by hand"
+     ],
+     "end": "stop"
+    },
+    {
+     "label": "Live",
+     "steps": [
+      "session",
+      "match",
+      "same ID"
+     ],
+     "end": "loop",
+     "highlight": true
+    }
+   ],
+   "after": "With batches you ==match insights by hand== across runs."
+  },
+  {
+   "layout": "flow",
+   "title": "Grouped by ==what went wrong==",
+   "nodes": [
+    {
+     "label": "…503 Service Unavailable Errors",
+     "sub": "claim rejected, wording A",
+     "edge": "same cause"
+    },
+    {
+     "label": "…Service Unavailable (503 Error)",
+     "sub": "claim rejected, wording B",
+     "edge": "one insight"
+    },
+    {
+     "label": "Hotel Inventory Partner Timeout",
+     "sub": "permanent ID and name",
+     "highlight": true
+    }
+   ],
+   "foot": "Each has ==root causes and fixes==."
+  },
+  {
+   "layout": "steps-cycle",
+   "title": "A new failure ==arrives==",
+   "steps": [
+    {
+     "title": "Match",
+     "text": "fits an insight: added, count updated"
+    },
+    {
+     "title": "Wait",
+     "text": "no close fit: unassigned pool"
+    },
+    {
+     "title": "Discover",
+     "text": "similar ones recur across sessions"
+    },
+    {
+     "title": "New insight",
+     "text": "new ID, only with enough evidence"
+    }
+   ],
+   "foot": "Failures are ==never forced== into the wrong insight."
+  },
+  {
+   "layout": "comparison",
+   "title": "Batch or ==continuous?==",
+   "label_width": 170,
+   "columns": [
+    "Batch",
+    "Continuous"
+   ],
+   "highlight": 1,
+   "rows": [
+    {
+     "label": "Analysis",
+     "values": [
+      "each batch alone",
+      "one catalog, updated"
+     ]
+    },
+    {
+     "label": "Names and IDs",
+     "values": [
+      "can change per run",
+      "stay consistent"
+     ]
+    },
+    {
+     "label": "Over time",
+     "values": [
+      "match by hand",
+      "track across releases"
+     ]
+    }
+   ],
+   "foot": "Runs in the background. ==You don't schedule or rerun it.=="
+  },
+  {
+   "layout": "code",
+   "title": "Turn it ==on==",
+   "filename": "setup.sh",
+   "language": "bash",
+   "code": "agentcore --region us-east-1 --json eval \\\n  insight-store update \\\n  --id default-insight-store \\\n  --enablement-status ENABLED\n\n# then, on online-eval create:\n  --evaluators Builtin.FailureAnalysis",
+   "foot": "Store: once per account and Region. ==No extra charge for insights at launch.=="
+  },
+  {
+   "layout": "comparison",
+   "title": "Did the fix ==work?==",
+   "label_width": 190,
+   "columns": [
+    "Round 1",
+    "Round 2"
+   ],
+   "highlight": 1,
+   "rows": [
+    {
+     "label": "High-value rule ignored",
+     "values": [
+      "16",
+      "+1"
+     ]
+    },
+    {
+     "label": "No identity check",
+     "values": [
+      "14",
+      "0"
+     ]
+    },
+    {
+     "label": "No format normalizing",
+     "values": [
+      "14",
+      "0"
+     ]
+    },
+    {
+     "label": "Premature submission",
+     "values": [
+      "7",
+      "+17"
+     ]
+    }
+   ],
+   "foot": "Sessions per insight, 100 claims per round. All seven: ==73, then +19==."
+  },
+  {
+   "layout": "pitfalls",
+   "title": "Read the ==fine print==",
+   "cards": [
+    {
+     "title": "Fixes move failures",
+     "text": "A new REFER decision grew one insight by 17. It kept its ID."
+    },
+    {
+     "title": "Cost scales",
+     "text": "Billed as Evaluations usage. Pick a sampling rate."
+    },
+    {
+     "title": "One agent",
+     "text": "One agent, one scenario set. Yours will differ."
+    }
+   ]
+  },
+  {
+   "layout": "recap",
+   "kicker": "My take",
+   "lhs": "Failure catalog",
+   "terms": [
+    "stable ID + name",
+    "match first",
+    "unassigned pool",
+    "new insight on evidence"
+   ],
+   "cta": [
+    "Track failures across releases. Save this.",
+    "Sources: AWS ML Blog, 10 Dec 2026 (continuous insights in Amazon Bedrock AgentCore)"
+   ]
+  }
+ ]
+}

@@ -1,0 +1,27 @@
+Did your fine-tune just make you an AI model "provider" under the EU AI Act? 🇪🇺
+
+AWS published a walkthrough for checking this on SageMaker AI (AWS ML Blog, 30 Nov 2026). Not legal advice.
+
+The test: the Commission's guidelines use training compute as an indicative criterion. A modifier becomes the provider only if the change significantly alters generality, capabilities or systemic risk. The indicator: compute above one-third of what trained the original model. The guidelines aren't legally binding, but the Commission says it will base enforcement on them. The thresholds come from them, not from the Act itself.
+
+Which threshold applies:
+- pretraining compute unknown, or below 10²³ FLOPs: default 3.3×10²² FLOPs
+- known and 10²³ FLOPs or more: 30% of the actual pretraining compute
+- 10²⁵ FLOPs or more: 3.3×10²⁴ FLOPs
+Example from the post: Llama-3-70B, estimated minimum 1.5×10²⁴ pretraining FLOPs, gives a threshold of 4.5×10²³.
+
+How to count: full fine-tuning is about 6 × parameters × tokens. For LoRA or Spectrum, the open source Fine-Tuning FLOPs Meter uses (4 × N_total + 2 × N_trainable) × tokens. It adds a hardware upper bound (100% GPU utilization) and saves a JSON record to Amazon S3 and DynamoDB. Turn it on with compute_flops: true in the recipe.
+
+Scale (Llama-3.2-3B, 1 million tokens, the post's estimates): LoRA about 6.7×10¹⁸ FLOPs, full fine-tuning about 1.9×10¹⁹. The post says most LoRA jobs on models under 10B parameters stay well below it.
+
+Going over it is an indication, not a verdict: the guidelines require a case-by-case assessment, and AWS recommends legal counsel familiar with EU AI regulation.
+
+My take: log training FLOPs for every fine-tune from day one. It's one config line, and rebuilding the number later is the expensive part.
+
+Save this before your next fine-tune 🔖 Do you track training compute today? Tell me below.
+
+Follow @shivanshu_builds for AI engineering on AWS, explained properly.
+
+Sources: aws.amazon.com/blogs/machine-learning/navigating-eu-ai-act-requirements-for-llm-fine-tuning-on-amazon-sagemaker-ai/
+
+#euaiact #finetuning #sagemaker #aws #llm

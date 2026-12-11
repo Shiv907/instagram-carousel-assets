@@ -1,0 +1,165 @@
+{
+ "title": "EU AI Act and fine-tune FLOPs on SageMaker AI",
+ "handle": "@shivanshu_builds",
+ "theme": "paper-light",
+ "tag": "EU AI Act",
+ "slug": "2026-12-12-eu-ai-act-fine-tune-flops",
+ "hashtags": [
+  "euaiact",
+  "finetuning",
+  "sagemaker",
+  "aws",
+  "llm"
+ ],
+ "caption": "Did your fine-tune just make you an AI model \"provider\" under the EU AI Act? 🇪🇺\n\nAWS published a walkthrough for checking this on SageMaker AI (AWS ML Blog, 30 Nov 2026). Not legal advice.\n\nThe test: the Commission's guidelines use training compute as an indicative criterion. A modifier becomes the provider only if the change significantly alters generality, capabilities or systemic risk. The indicator: compute above one-third of what trained the original model. The guidelines aren't legally binding, but the Commission says it will base enforcement on them. The thresholds come from them, not from the Act itself.\n\nWhich threshold applies:\n- pretraining compute unknown, or below 10²³ FLOPs: default 3.3×10²² FLOPs\n- known and 10²³ FLOPs or more: 30% of the actual pretraining compute\n- 10²⁵ FLOPs or more: 3.3×10²⁴ FLOPs\nExample from the post: Llama-3-70B, estimated minimum 1.5×10²⁴ pretraining FLOPs, gives a threshold of 4.5×10²³.\n\nHow to count: full fine-tuning is about 6 × parameters × tokens. For LoRA or Spectrum, the open source Fine-Tuning FLOPs Meter uses (4 × N_total + 2 × N_trainable) × tokens. It adds a hardware upper bound (100% GPU utilization) and saves a JSON record to Amazon S3 and DynamoDB. Turn it on with compute_flops: true in the recipe.\n\nScale (Llama-3.2-3B, 1 million tokens, the post's estimates): LoRA about 6.7×10¹⁸ FLOPs, full fine-tuning about 1.9×10¹⁹. The post says most LoRA jobs on models under 10B parameters stay well below it.\n\nGoing over it is an indication, not a verdict: the guidelines require a case-by-case assessment, and AWS recommends legal counsel familiar with EU AI regulation.\n\nMy take: log training FLOPs for every fine-tune from day one. It's one config line, and rebuilding the number later is the expensive part.\n\nSave this before your next fine-tune 🔖 Do you track training compute today? Tell me below.\n\nFollow @shivanshu_builds for AI engineering on AWS, explained properly.\n\nSources: aws.amazon.com/blogs/machine-learning/navigating-eu-ai-act-requirements-for-llm-fine-tuning-on-amazon-sagemaker-ai/\n\n",
+ "slides": [
+  {
+   "layout": "hook",
+   "motif": "stack",
+   "glyph": "FLOPs",
+   "kicker": "EU AI Act · SageMaker AI",
+   "headline": "Did your fine-tune make you an ==AI Act provider?==",
+   "sub": "Count the training FLOPs. Compare them to one threshold.",
+   "chips": [
+    "EU AI Act",
+    "Not legal advice"
+   ]
+  },
+  {
+   "layout": "text",
+   "title": "The test is ==one-third of the compute==",
+   "paragraphs": [
+    "A modifier becomes the provider only if the change significantly alters generality, capabilities or systemic risk. Indicator: over **one-third** of the original training compute.",
+    "Thresholds come from the guidelines, not the Act."
+   ],
+   "callout": "Not legally binding, but the Commission will base enforcement on them."
+  },
+  {
+   "layout": "cards",
+   "style": "stack",
+   "title": "Which ==threshold== applies?",
+   "cards": [
+    {
+     "title": "Base FLOPs unknown, or under 10²³",
+     "text": "Default threshold: 3.3×10²² FLOPs. Most teams land here."
+    },
+    {
+     "title": "Known, 10²³ or more",
+     "text": "30% of the actual pretraining compute."
+    },
+    {
+     "title": "Known, 10²⁵ or more",
+     "text": "Systemic-risk threshold: 3.3×10²⁴ FLOPs."
+    }
+   ]
+  },
+  {
+   "layout": "code",
+   "title": "Counting the ==FLOPs==",
+   "filename": "flops.py",
+   "language": "python",
+   "code": "# full fine-tuning (Commission guidelines)\nC = 6 * P * D\n\n# LoRA / Spectrum (FLOPs Meter)\nF_ft = (4 * N_total + 2 * N_trainable) * tokens\n\n# P = parameters, D = training tokens",
+   "foot": "Full fine-tune: N_total equals N_trainable, so it ==reduces to 6ND==."
+  },
+  {
+   "layout": "flow",
+   "title": "What the ==FLOPs Meter== does",
+   "nodes": [
+    {
+     "label": "SageMaker training job",
+     "sub": "Hugging Face trainer callback",
+     "edge": "counts non-padding tokens"
+    },
+    {
+     "label": "Architecture FLOPs + GPU upper bound",
+     "sub": "hardware bound assumes 100% utilization",
+     "highlight": true,
+     "edge": "compares with threshold"
+    },
+    {
+     "label": "JSON audit record",
+     "sub": "saved to Amazon S3 and DynamoDB"
+    }
+   ],
+   "foot": "Use the ==architecture== number as your primary metric."
+  },
+  {
+   "layout": "code",
+   "title": "One line to ==turn it on==",
+   "filename": "recipe.yaml",
+   "language": "yaml",
+   "highlight": [
+    3
+   ],
+   "code": "model_name_or_path: meta-llama/Llama-3.2-3B-Instruct\nuse_peft: true\ncompute_flops: true\nnum_train_epochs: 10\npeft_config:\n  r: 8\n  lora_alpha: 16\n  target_modules: [\"q_proj\", \"v_proj\"]",
+   "foot": "Know the base model's pretraining FLOPs? Set ==PRETRAIN_FLOPS== as an environment variable."
+  },
+  {
+   "layout": "comparison",
+   "title": "Is your job ==even close?==",
+   "label_width": 170,
+   "columns": [
+    "LoRA",
+    "Full fine-tune"
+   ],
+   "highlight": 0,
+   "rows": [
+    {
+     "label": "FLOPs on 1M tokens",
+     "values": [
+      "≈ 6.7×10¹⁸",
+      "≈ 1.9×10¹⁹"
+     ]
+    },
+    {
+     "label": "Default threshold",
+     "values": [
+      "3.3×10²²",
+      "3.3×10²²"
+     ]
+    },
+    {
+     "label": "Post's verdict",
+     "values": [
+      "well below",
+      "closer"
+     ]
+    }
+   ],
+   "foot": "Llama-3.2-3B, the post's estimates. LoRA on models under ==10B== stays well below."
+  },
+  {
+   "layout": "pitfalls",
+   "title": "Over the line is ==not a verdict==",
+   "cards": [
+    {
+     "title": "Indication only",
+     "text": "The guidelines require a case-by-case assessment. AWS recommends legal counsel."
+    },
+    {
+     "title": "Provider duties",
+     "text": "Technical docs, downstream info, a copyright policy, a public training-content summary."
+    },
+    {
+     "title": "Dates",
+     "text": "GPAI fines from 2 Aug 2026: up to €15M or 3% of turnover, whichever is higher."
+    }
+   ]
+  },
+  {
+   "layout": "recap",
+   "kicker": "Not legal advice",
+   "lhs": "Fine-tune compute",
+   "terms": [
+    "count the FLOPs",
+    "pick the threshold",
+    "compare",
+    "assess case by case"
+   ],
+   "cta": [
+    "Log it for every fine-tune. Save this.",
+    "Sources: AWS ML Blog, 30 Nov 2026 (EU AI Act and LLM fine-tuning on SageMaker AI). Not legal advice."
+   ]
+  }
+ ]
+}
