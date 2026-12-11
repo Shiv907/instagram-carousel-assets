@@ -1,0 +1,28 @@
+Your agent's failures keep changing names. 🔁
+
+Same failure, new label in every report.
+
+On 10 Dec 2026 AWS announced continuous insights, a new capability in Amazon Bedrock AgentCore optimization.
+
+Here's the problem with batch insights. Each batch is analyzed independently. Names, IDs and groupings can change between runs, so you match insights across batches by hand to see if a problem is recurring, improving or getting worse.
+
+Continuous insights keeps one catalog instead. It runs in the background on sessions scored by the built-in Failure Analysis evaluator. You don't schedule or rerun it.
+- start: groups failures by what went wrong, not the wording. Each insight gets a permanent ID, name, description, root causes with fixes and sample sessions
+- match: a new failure that fits an existing insight is added to it
+- wait: a poor fit isn't forced in. It waits in a pool of unassigned failures
+- discover: when similar unassigned failures recur across sessions, it checks existing insights first, then creates a new one with its own ID.
+- track: affected sessions, last seen, samples
+
+Setup: add the Failure Analysis evaluator to online evaluation and enable the Agent Insight Store once per account and Region. No additional charge for insights at launch; the evaluations are billed as usage.
+
+AWS's test, an insurance claims agent, same 100 claims before and after fixes: affected sessions across seven insights fell from 73 to 19 (74%). One insight grew: Premature Decision Submission gained 17, because the fix added a REFER decision. It kept its ID, so you can follow it. One agent: yours will differ.
+
+Honestly, the clustering isn't what I'd watch. The stable ID is. A failure you can follow across releases can go on a release checklist.
+
+Save this for your next release 🔖 Do you track failure types across releases? Tell me below.
+
+Follow @shivanshu_builds for AI engineering on AWS, explained properly.
+
+Sources: aws.amazon.com/blogs/machine-learning/track-agent-failures-with-continuous-insights-in-amazon-bedrock-agentcore/
+
+#aiagents #agenticai #bedrockagentcore #aws #llmops
