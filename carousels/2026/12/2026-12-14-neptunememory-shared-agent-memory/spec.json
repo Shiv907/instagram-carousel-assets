@@ -1,0 +1,211 @@
+{
+ "title": "NeptuneMemory: shared graph memory for coding agents",
+ "handle": "@shivanshu_builds",
+ "theme": "paper-light",
+ "tag": "NeptuneMemory",
+ "slug": "2026-12-14-neptunememory-shared-agent-memory",
+ "hashtags": [
+  "aiagents",
+  "agenticai",
+  "mcp",
+  "aws",
+  "amazonneptune"
+ ],
+ "caption": "Your agents' memory files drift apart. Who decided what, and why? 🧠\n\nOn 10 Dec 2026 Amazon Neptune announced NeptuneMemory: open-source (Apache 2.0), graph-based long-term memory for AI agents. It's an MCP server, so per AWS it works with Kiro CLI, Claude Code, Codex, Cursor and other MCP harnesses.\n\nThe problem: memory files get copied between projects and tools, and each copy changes on its own. NeptuneMemory keeps one shared context graph on Amazon Neptune Analytics. Several people and agents share it.\n\nWhat it stores:\n- episodes: every exchange, tools called, files changed\n- decisions: answer, reasoning, who was involved, precedents\n- procedures: versioned code and runbooks, rated 1-5\n- constraints: rules from decisions, added to every prompt in scope\n\nDecided at write time (README):\n- every mutation records agent, session and timestamp (PROV-O)\n- detect-secrets redacts AWS keys, private keys and credentials\n- content over 4 KB goes to S3; a Bedrock summary stays inline and is what search embeds\n- mutations and episodes also go to local append-only JSONL; a replay script rebuilds a lost graph\n\nDecisions follow IBIS (issue, positions, arguments) with Toulmin arguments (claim, warrant, evidence).\n\nGraph options: provisioned Neptune Analytics for heavy use, or Neptune Graph Sessions, which scale to zero when idle. The README puts the smallest graph at about $0.48 an hour while it runs.\n\nFine print: \"up to 80x fewer context tokens than markdown files\" is from AWS's internal testing. The README says the hosted-graph path isn't CI-tested. I haven't run it myself.\n\nMy take: treat the log as the truth and the graph as a view. Review shared rules like code, because one agent's wrong rule reaches everyone's prompts.\n\nSave this before you copy another memory file 🔖 How does your team share agent memory?\n\nFollow @shivanshu_builds for AI engineering on AWS, explained properly.\n\nSources: aws.amazon.com/about-aws/whats-new/2026/12/neptunememory-amazon-neptune/ · github.com/aws/neptune-memory",
+ "slides": [
+  {
+   "layout": "hook",
+   "motif": "nodes",
+   "glyph": "MCP",
+   "kicker": "Amazon Neptune · open source · 10 Dec 2026",
+   "headline": "Your agents' memory files ==drift apart.==",
+   "sub": "NeptuneMemory keeps one shared graph that shows who decided what.",
+   "chips": [
+    "MCP server",
+    "Apache 2.0"
+   ]
+  },
+  {
+   "layout": "flow",
+   "title": "Copied memory ==drifts==",
+   "body": "Each repo and tool gets its own copy of the memory file. Edits in one copy never reach the others.",
+   "lanes": [
+    {
+     "label": "Files",
+     "steps": [
+      "repo A",
+      "repo B",
+      "drift"
+     ],
+     "end": "stop"
+    },
+    {
+     "label": "Graph",
+     "steps": [
+      "agents",
+      "one graph",
+      "same rules"
+     ],
+     "end": "loop",
+     "highlight": true
+    }
+   ],
+   "after": "Kiro CLI, Claude Code, Codex, Cursor: ==one memory== over MCP."
+  },
+  {
+   "layout": "cards",
+   "style": "grid",
+   "title": "What goes ==in the graph==",
+   "cards": [
+    {
+     "title": "Episodes",
+     "text": "every exchange: input, reply, tools, files changed"
+    },
+    {
+     "title": "Decisions",
+     "text": "answer, reasoning, who was involved, precedents"
+    },
+    {
+     "title": "Procedures",
+     "text": "versioned code and runbooks, rated 1-5"
+    },
+    {
+     "title": "Constraints",
+     "text": "rules from decisions, added to every prompt"
+    }
+   ]
+  },
+  {
+   "layout": "flow",
+   "title": "A decision ==with reasons==",
+   "nodes": [
+    {
+     "label": "Issue (IBIS)",
+     "sub": "How to authenticate API requests?",
+     "edge": "propose"
+    },
+    {
+     "label": "Positions",
+     "sub": "JWT tokens vs session cookies",
+     "edge": "argue"
+    },
+    {
+     "label": "Argument (Toulmin)",
+     "sub": "claim, warrant, grounded evidence",
+     "edge": "resolve"
+    },
+    {
+     "label": "Decision",
+     "sub": "JWT adopted, the other marked rejected",
+     "highlight": true
+    }
+   ]
+  },
+  {
+   "layout": "code",
+   "title": "Decide once, ==find later==",
+   "filename": "first-use (README)",
+   "language": "python",
+   "line_numbers": false,
+   "highlight": [
+    6,
+    7,
+    8
+   ],
+   "code": "DecisionRecord(\n  question=\"JWT or session cookies for auth?\",\n  answer=\"JWT — stateless, better for microservices\",\n  scope_id=\"S-00008005\")\n\n# later, in a different session\nGraphSearch(\"authentication approach\",\n            types=[\"decision\"])\n# -> decision/D-0000f010  score 0.92",
+   "foot": "Search by meaning, then ==follow links== to the reasoning."
+  },
+  {
+   "layout": "cards",
+   "style": "grid",
+   "title": "Decided at ==write time==",
+   "cards": [
+    {
+     "title": "Provenance",
+     "text": "each mutation logs agent, session, time"
+    },
+    {
+     "title": "Secrets",
+     "text": "detect-secrets redacts keys and credentials"
+    },
+    {
+     "title": "Over 4 KB",
+     "text": "full text to S3; Bedrock summary inline"
+    },
+    {
+     "title": "Local JSONL",
+     "text": "append-only log; replay rebuilds the graph"
+    }
+   ],
+   "foot": "Search embeds the ==summary==; full text comes on demand."
+  },
+  {
+   "layout": "comparison",
+   "title": "Which graph ==type?==",
+   "label_width": 150,
+   "columns": [
+    "Provisioned",
+    "Graph Sessions"
+   ],
+   "highlight": 1,
+   "rows": [
+    {
+     "label": "Use",
+     "values": [
+      "continuous, heavy",
+      "light or occasional"
+     ]
+    },
+    {
+     "label": "Idle",
+     "values": [
+      "bills while running",
+      "scales to zero"
+     ]
+    },
+    {
+     "label": "Runs in",
+     "values": [
+      "your AWS account",
+      "your AWS account"
+     ]
+    }
+   ],
+   "foot": "README: smallest graph about ==$0.48 an hour== while it runs."
+  },
+  {
+   "layout": "pitfalls",
+   "title": "Read the ==fine print==",
+   "cards": [
+    {
+     "title": "80x",
+     "text": "\"Up to 80x fewer context tokens\" than markdown is AWS's internal testing."
+    },
+    {
+     "title": "Hosted path",
+     "text": "README: graph tests run on a local engine, not hosted graphs."
+    },
+    {
+     "title": "Shared rules",
+     "text": "One agent's wrong rule reaches every prompt in scope."
+    }
+   ],
+   "foot": "I haven't run it myself."
+  },
+  {
+   "layout": "recap",
+   "kicker": "My take",
+   "lhs": "Shared memory",
+   "terms": [
+    "decisions + reasons",
+    "provenance per write",
+    "redact on write",
+    "replayable log"
+   ],
+   "cta": [
+    "Log is the truth, the graph is a view. Save this.",
+    "Sources: AWS What's New, 10 Dec 2026 · github.com/aws/neptune-memory README"
+   ]
+  }
+ ]
+}

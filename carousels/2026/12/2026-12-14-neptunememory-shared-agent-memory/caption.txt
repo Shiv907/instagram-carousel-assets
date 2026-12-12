@@ -1,0 +1,33 @@
+Your agents' memory files drift apart. Who decided what, and why? 🧠
+
+On 10 Dec 2026 Amazon Neptune announced NeptuneMemory: open-source (Apache 2.0), graph-based long-term memory for AI agents. It's an MCP server, so per AWS it works with Kiro CLI, Claude Code, Codex, Cursor and other MCP harnesses.
+
+The problem: memory files get copied between projects and tools, and each copy changes on its own. NeptuneMemory keeps one shared context graph on Amazon Neptune Analytics. Several people and agents share it.
+
+What it stores:
+- episodes: every exchange, tools called, files changed
+- decisions: answer, reasoning, who was involved, precedents
+- procedures: versioned code and runbooks, rated 1-5
+- constraints: rules from decisions, added to every prompt in scope
+
+Decided at write time (README):
+- every mutation records agent, session and timestamp (PROV-O)
+- detect-secrets redacts AWS keys, private keys and credentials
+- content over 4 KB goes to S3; a Bedrock summary stays inline and is what search embeds
+- mutations and episodes also go to local append-only JSONL; a replay script rebuilds a lost graph
+
+Decisions follow IBIS (issue, positions, arguments) with Toulmin arguments (claim, warrant, evidence).
+
+Graph options: provisioned Neptune Analytics for heavy use, or Neptune Graph Sessions, which scale to zero when idle. The README puts the smallest graph at about $0.48 an hour while it runs.
+
+Fine print: "up to 80x fewer context tokens than markdown files" is from AWS's internal testing. The README says the hosted-graph path isn't CI-tested. I haven't run it myself.
+
+My take: treat the log as the truth and the graph as a view. Review shared rules like code, because one agent's wrong rule reaches everyone's prompts.
+
+Save this before you copy another memory file 🔖 How does your team share agent memory?
+
+Follow @shivanshu_builds for AI engineering on AWS, explained properly.
+
+Sources: aws.amazon.com/about-aws/whats-new/2026/12/neptunememory-amazon-neptune/ · github.com/aws/neptune-memory
+
+#aiagents #agenticai #mcp #aws #amazonneptune
