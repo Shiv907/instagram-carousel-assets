@@ -1,0 +1,203 @@
+{
+ "title": "gptme: the auto-approve allowlist bypass (GHSA-86h2-j5rx-38r8)",
+ "handle": "@shivanshu_builds",
+ "theme": "paper-light",
+ "tag": "Agent security",
+ "slug": "2026-12-15-gptme-allowlist-bypass",
+ "hashtags": [
+  "aiagents",
+  "agenticai",
+  "appsec",
+  "promptinjection",
+  "llmsecurity"
+ ],
+ "caption": "Two \"harmless\" echo commands got past an AI agent's auto-approve allowlist and ran a hidden command. 🔓\n\ngptme advisory GHSA-86h2-j5rx-38r8, rated High (CVSS 7.5), published 8 Dec 2026. No CVE is listed. Affects gptme <= 0.38.0; fixed in 0.39.0.\n\nWhat happened, per the advisory:\n- gptme auto-approves shell commands that pass is_allowlisted(), with no confirmation prompt\n- echo '$(CMD)' && echo \"${_@P}\" passes: both parts are echo, and the $( ) sits inside single quotes\n- bash then prompt-expands $_ (the previous command's last argument) through ${_@P}, which runs CMD\n- the scanner looked for backticks, $(, <( and >( but not expansions that re-evaluate a value\n- an indirect prompt injection in files, web pages, issue text or tool output could get the agent to emit it\n\nThe fix (gptme PR 5452): outside single quotes, $[ and any ${...} other than a plain ${NAME} now ask for confirmation.\n\nMy take: an allowlist that pattern-matches a shell string fails as soon as the shell expands it later. If you build agents:\n- don't auto-approve on string matching alone\n- parse the command, or exec argv without a shell\n- fail closed on anything you can't classify\n- sandbox it, with least privilege\n- ask a human above a risk threshold\n- upgrade gptme to 0.39.0+\n\nSave this for your next agent security review 🔖 Share it with whoever owns your agent's tool permissions.\n\nFollow @shivanshu_builds for agentic AI explained with real depth.\n\nSources: github.com/gptme/gptme/security/advisories/GHSA-86h2-j5rx-38r8 · github.com/gptme/gptme/pull/5452 · github.com/gptme/gptme/releases/tag/v0.39.0",
+ "slides": [
+  {
+   "layout": "hook",
+   "motif": "terminal",
+   "glyph": "$_",
+   "kicker": "gptme advisory · GHSA-86h2-j5rx-38r8 · High",
+   "headline": "Two harmless echoes ran ==a hidden command.==",
+   "sub": "The allowlist checked the string. Bash expanded it one command later.",
+   "chips": [
+    "gptme <= 0.38.0",
+    "fixed in 0.39.0"
+   ]
+  },
+  {
+   "layout": "flow",
+   "title": "How ==auto-approve== worked",
+   "nodes": [
+    {
+     "label": "Agent emits a command",
+     "sub": "maybe steered by injected text",
+     "edge": "confirm hook"
+    },
+    {
+     "label": "shell_allowlist_hook",
+     "sub": "is_allowlisted(cmd) is true",
+     "edge": "auto-confirm"
+    },
+    {
+     "label": "Runs, no user prompt",
+     "highlight": true
+    }
+   ],
+   "foot": "The advisory treats this as a ==security boundary==."
+  },
+  {
+   "layout": "flow",
+   "title": "Inert here, ==live later==",
+   "nodes": [
+    {
+     "label": "echo '$(CMD)'",
+     "sub": "single quotes: printed as a literal",
+     "edge": "bash sets $_"
+    },
+    {
+     "label": "$_ = '$(CMD)'",
+     "sub": "last argument of the previous command",
+     "edge": "next command"
+    },
+    {
+     "label": "echo \"${_@P}\"",
+     "sub": "@P prompt-expands the value (bash 4.4+)",
+     "edge": "command substitution"
+    },
+    {
+     "label": "CMD runs",
+     "sub": "no confirmation prompt",
+     "highlight": true
+    }
+   ],
+   "foot": "No assignment needed: ==$_== carries the payload."
+  },
+  {
+   "layout": "code",
+   "title": "What the ==scanner== saw",
+   "filename": "shell_validation.py (from advisory)",
+   "language": "python",
+   "line_numbers": false,
+   "highlight": [
+    5,
+    6
+   ],
+   "code": "# _has_command_substitution(), abridged\nif c == \"'\" and not in_double:\n    in_single = not in_single\n...\nelif not in_single and (c == \"`\"\n        or cmd.startswith(\"$(\", i)):\n    return True\n# also <( and >( outside quotes\n\n# no rule for ${var@P}, which\n# re-evaluates a value later",
+   "foot": "Both segments are ==echo==, so the pair was auto-approved."
+  },
+  {
+   "layout": "comparison",
+   "title": "The fix in ==0.39.0==",
+   "label_width": 220,
+   "columns": [
+    "Before",
+    "0.39.0"
+   ],
+   "highlight": 1,
+   "rows": [
+    {
+     "label": "`${_@P}`",
+     "values": [
+      "auto-approved",
+      "asks first"
+     ]
+    },
+    {
+     "label": "`${!var}`",
+     "values": [
+      "auto-approved",
+      "asks first"
+     ]
+    },
+    {
+     "label": "`$[ ... ]`",
+     "values": [
+      "auto-approved",
+      "asks first"
+     ]
+    },
+    {
+     "label": "`${HOME}`",
+     "values": [
+      "auto-approved",
+      "auto-approved"
+     ]
+    }
+   ],
+   "foot": "PR #5452: only a plain ==${NAME}== stays inert. Nothing is blocked outright."
+  },
+  {
+   "layout": "cards",
+   "style": "grid",
+   "title": "Who was ==at risk==",
+   "cards": [
+    {
+     "title": "Setup",
+     "text": "allowlist auto-approves read-only commands"
+    },
+    {
+     "title": "Trigger",
+     "text": "prompt injection in files, pages, issues, tool output"
+    },
+    {
+     "title": "Result",
+     "text": "any command runs as the user, no prompt"
+    },
+    {
+     "title": "Rating",
+     "text": "High, CVSS 7.5, no CVE listed"
+    }
+   ],
+   "foot": "AC:High: the model has to ==emit== the injected command."
+  },
+  {
+   "layout": "pitfalls",
+   "tone": "warn",
+   "title": "Why string allowlists ==fail==",
+   "cards": [
+    {
+     "title": "Later expansion",
+     "text": "the shell re-reads text your check saw as a literal."
+    },
+    {
+     "title": "State between parts",
+     "text": "each segment looks safe; $_ links them."
+    },
+    {
+     "title": "Denylists leak",
+     "text": "CWE-184: a list of bad patterns is never complete."
+    }
+   ],
+   "foot": "My explanation of the bug class, not the advisory's wording."
+  },
+  {
+   "layout": "checklist",
+   "tone": "warn",
+   "title": "My builder ==checklist==",
+   "items": [
+    "Don't auto-approve on string match alone",
+    "Parse it, or exec argv with no shell",
+    "Fail closed on anything you can't classify",
+    "Sandbox + least privilege",
+    "Human approval above a risk threshold",
+    "Upgrade gptme to 0.39.0+"
+   ]
+  },
+  {
+   "layout": "recap",
+   "kicker": "TL;DR",
+   "lhs": "Safe auto-approve",
+   "terms": [
+    "parsed, not matched",
+    "fail closed",
+    "sandboxed",
+    "human for risk"
+   ],
+   "cta": [
+    "Matching the string fails when the shell expands it later. Save this.",
+    "Sources: GHSA-86h2-j5rx-38r8 (8 Dec 2026) · gptme PR #5452 · gptme v0.39.0 release"
+   ]
+  }
+ ]
+}
