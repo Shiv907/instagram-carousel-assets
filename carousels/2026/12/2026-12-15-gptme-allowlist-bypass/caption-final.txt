@@ -1,0 +1,32 @@
+Two harmless echoes ran a hidden command. 🔓
+
+And the agent never asked anyone first.
+
+This is gptme advisory GHSA-86h2-j5rx-38r8, rated High (CVSS 7.5) and published 8 Dec 2026. No CVE is listed. It affects gptme <= 0.38.0 and is fixed in 0.39.0.
+
+Here's what happened, per the advisory:
+- gptme auto-approves shell commands that pass is_allowlisted(), with no confirmation prompt
+- echo '$(CMD)' && echo "${_@P}" passes: both parts are echo, and the $( ) sits inside single quotes
+- bash then prompt-expands $_ (the previous command's last argument) through ${_@P}, which runs CMD
+- the scanner looked for backticks, $(, <( and >( but not expansions that re-evaluate a value
+- an indirect prompt injection in files, web pages, issue text or tool output could get the agent to emit it
+
+The fix landed in gptme PR 5452. Outside single quotes, $[ and any ${...} other than a plain ${NAME} now ask for confirmation.
+
+My take: an allowlist that pattern-matches a shell string breaks the moment the shell expands it later. You checked the text. Bash ran something else.
+
+If you build agents, here's what I'd do:
+- don't auto-approve on string matching alone
+- parse the command, or exec argv without a shell
+- fail closed on anything you can't classify
+- sandbox it, with least privilege
+- ask a human above a risk threshold
+- upgrade gptme to 0.39.0+
+
+Save this for your next agent security review 🔖 And send it to whoever owns your agent's tool permissions.
+
+Follow @shivanshu_builds for agentic AI explained with real depth.
+
+Sources: github.com/gptme/gptme/security/advisories/GHSA-86h2-j5rx-38r8 · github.com/gptme/gptme/pull/5452 · github.com/gptme/gptme/releases/tag/v0.39.0
+
+#aiagents #agenticai #appsec #promptinjection #llmsecurity
