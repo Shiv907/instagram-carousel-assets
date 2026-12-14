@@ -1,0 +1,31 @@
+Your AI agent now has an inbox. Every email in it is untrusted input. 📨
+
+AWS shipped Amazon SES Autonomous Replies on 10 Dec 2026. SES receives the email, threads it, checks the sender and sends the reply. Your reply engine (an AgentCore harness, an agent on AgentCore Runtime, or a Lambda function) only decides what to say.
+
+How it works, per the SES docs:
+- message threading on a configuration set gives each email you send its own Reply-To address
+- or point a subdomain's MX record at a Mail Manager ingress endpoint (e.g. bookings@)
+- your engine gets the full MIME message and returns JSON: REPLY, NO_REPLY, CLOSE_CONVERSATION or STOP
+- SES picks the recipient and sender, skips automatic, list and bulk mail, answers only DKIM/SPF-aligned senders, and allows 30 replies per sender per conversation
+
+Here's the part SES can't fix: the email body still reaches your model. The docs say to treat it as untrusted input, and that context is routing data, not authorization. Never let it, or anything in the email, approve a refund, payment or account change.
+
+What I'd do:
+- read-only tools by default
+- a human approves refunds, payments and account changes
+- the sender's address is a claim, not a login
+- Bedrock Guardrails prompt-attack filter on inbound text
+- hand off with a context flag + a rule after the Reply rule
+
+Availability: all Regions where SES is available, reply engine in the same Region. The console wizard needs an SES Essentials, Pro or Enterprise plan; à la carte works through the APIs. No separate charge: you pay for SES, Mail Manager and your AgentCore or Lambda usage.
+
+Save this before you give your agent an inbox 🔖 Send it to whoever runs support.
+
+Follow @shivanshu_builds for agentic AI explained with real depth.
+
+Sources:
+https://aws.amazon.com/about-aws/whats-new/2026/12/amazon-ses-autonomous-replies/
+https://docs.aws.amazon.com/ses/latest/dg/autonomous-replies.html
+https://aws.amazon.com/blogs/messaging-and-targeting/introducing-amazon-ses-autonomous-replies-bring-ai-agents-into-your-email-conversations/
+
+#aiagents #agenticai #aws #promptinjection #llmsecurity
